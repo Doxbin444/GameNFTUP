@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casino</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="logo">🎰 CASINO</div>
+    <div class="balance" id="balance">💰 0</div>
+    <button id="admin-btn" class="admin-btn" style="display:none"
+            onclick="openAdmin()">⚙️</button>
+  </div>
+
+  <div id="catalog" class="screen active">
+    <div class="catalog-grid" id="catalog-grid"></div>
+    <div class="section-title">Последние игры</div>
+    <div id="history" class="history"></div>
+  </div>
+
+  <div id="game-screen" class="screen">
+    <div class="game-header">
+      <button class="back-btn" onclick="backToCatalog()">←</button>
+      <h2 id="game-title"></h2>
+    </div>
+    <div id="game-body"></div>
+  </div>
+
+  <div id="admin-screen" class="screen">
+    <div class="game-header">
+      <button class="back-btn" onclick="backToCatalog()">←</button>
+      <h2>Админ-панель</h2>
+    </div>
+
+    <div class="admin-block">
+      <div class="section-title">Выдать баланс</div>
+      <input id="adm-uid" class="adm-input" placeholder="Telegram ID получателя" inputmode="numeric">
+      <input id="adm-sum" class="adm-input" placeholder="Сумма" inputmode="numeric">
+      <input id="adm-reason" class="adm-input" placeholder="Причина (опц.)">
+      <button class="play-btn" onclick="adminGive()">💰 Выдать</button>
+    </div>
+
+    <div class="admin-block">
+      <div class="section-title">Поиск пользователя</div>
+      <input id="adm-find" class="adm-input" placeholder="ID или @username">
+      <button class="play-btn" onclick="adminFind()">🔍 Найти</button>
+      <div id="adm-find-result"></div>
+    </div>
+
+    <div class="admin-block">
+      <div class="section-title">Журнал операций</div>
+      <button class="play-btn" onclick="adminLog()">📊 Обновить журнал</button>
+      <div id="adm-log"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="games.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
