@@ -27,7 +27,7 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .btn-deposit { background: var(--primary); color: #fff; border: none; padding: 8px 20px; border-radius: 20px; font-size: 14px; font-weight: 700; cursor: pointer; }
 .avatar { width: 36px; height: 36px; border-radius: 50%; background: #2a2e45; object-fit: cover; cursor: pointer; }
 
-/* Dropdown menu */
+/* Dropdown */
 .avatar-container { position: relative; }
 .dropdown { display: none; position: absolute; top: 50px; right: 0; width: 260px; background: var(--bg-card); border-radius: 16px; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.05); z-index: 100; }
 .dropdown.active { display: block; }
@@ -45,13 +45,13 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .btn-primary:hover { background: var(--primary-hover); }
 .btn-secondary { background: transparent; border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 12px 20px; border-radius: 12px; font-weight: 700; cursor: pointer; }
 
-/* Hero Banner */
+/* Banner */
 .hero-banner { background: linear-gradient(135deg, #2a2e45, #1c1f2e); border-radius: 16px; padding: 32px; display: flex; justify-content: space-between; align-items: center; }
 .hero-text h1 { font-size: 36px; margin-bottom: 4px; }
 .hero-text p { color: var(--text-muted); margin-bottom: 20px; font-size: 18px; }
 .hero-image { font-size: 100px; }
 
-/* Games Grid */
+/* Games */
 .section-title { font-size: 24px; font-weight: 800; margin-bottom: 16px; }
 .games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
 .game-item { background: var(--bg-card); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; cursor: pointer; transition: transform 0.15s; border: 1px solid rgba(255,255,255,0.02); }
@@ -65,7 +65,7 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .game-header { display: flex; align-items: center; padding: 16px 24px; gap: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); background: #12141f; flex-shrink: 0; }
 .back-btn { background: var(--bg-card); border: none; color: #fff; width: 40px; height: 40px; border-radius: 12px; font-size: 20px; cursor: pointer; }
 
-/* Profile Layout */
+/* Profile */
 .profile-desktop-layout { display: grid; grid-template-columns: 1fr 1.5fr; gap: 20px; padding: 24px; max-width: 1200px; margin: 0 auto; width: 100%; overflow-y: auto; }
 .profile-layout { padding: 16px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
 .col-left, .col-right { display: flex; flex-direction: column; gap: 20px; }
@@ -75,7 +75,7 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .stat-box span { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
 .stat-box strong { font-size: 20px; }
 
-/* Game UI Generic */
+/* Generic Game UI */
 #game-body { padding: 24px; }
 .bet-controls { margin-top: auto; padding-top: 20px; }
 .bet-row { display: flex; gap: 8px; margin-bottom: 12px; }
@@ -119,7 +119,7 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .mult-row.active { background: #3b3e5b; color: #fff; border: 1px solid var(--primary); }
 .mines-start-btn { width: 100%; margin-top: 12px; background: var(--primary); color: #fff; border: none; padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 800; cursor: pointer; }
 
-/* Адаптив для мобилок */
+/* Mobile */
 @media (max-width: 768px) {
   .header-center { display: none; }
   .btn-deposit { display: none; }
