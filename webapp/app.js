@@ -4,7 +4,6 @@ tg.ready(); tg.expand();
 const API = location.origin + "/api";
 let IS_ADMIN = false;
 
-// Каталог игр
 const GAMES_CATALOG = [
   { id: "slots", emoji: "🎰", name: "Слоты" },
   { id: "dice", emoji: "🎲", name: "Кубик" },
@@ -32,10 +31,13 @@ function showToast(text) {
 
 async function refreshBalance() {
   const res = await api("/balance", {});
-  if (res.balance !== undefined) document.getElementById("balance").textContent = res.balance;
+  if (res.balance !== undefined) {
+    document.getElementById("balance").textContent = res.balance;
+    document.getElementById("profile-balance").textContent = res.balance;
+  }
 }
 
-// Навигация по вкладкам
+// Навигация
 document.querySelectorAll('.nav-btn').forEach(btn => {
   btn.onclick = () => {
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -56,7 +58,6 @@ function renderGames() {
   `).join('');
 }
 
-// Отрисовка игрового процесса
 const Renderers = {
   slots: () => `
     <div class="reels" id="reels">
@@ -101,12 +102,7 @@ window.openGame = function(id, title) {
   } else {
     body.innerHTML = "<div class='empty-state'>В разработке...</div>";
   }
-  document.getElementById("game-screen").classList.add("active");
-};
-
-window.closeGame = function() {
-  document.getElementById("game-screen").classList.remove("active");
-  refreshBalance();
+  document.getElementById("screen-game").classList.add("active");
 };
 
 window.playGame = async function(game, bet) {
@@ -120,9 +116,7 @@ window.playGame = async function(game, bet) {
   if (game === 'slots') {
     const reels = [document.getElementById("r0"), document.getElementById("r1"), document.getElementById("r2")];
     reels.forEach(r => r.textContent = "...");
-    setTimeout(() => {
-      res.detail.reels.forEach((s, i) => reels[i].textContent = s);
-    }, 500);
+    setTimeout(() => { res.detail.reels.forEach((s, i) => reels[i].textContent = s); }, 500);
   } else if (game === 'dice') {
     const faces = ["⚀","⚁","⚂","⚃","⚄","⚅"];
     const el = document.getElementById("dice");
@@ -136,29 +130,21 @@ window.playGame = async function(game, bet) {
   refreshBalance();
 };
 
-// Профиль
-window.openProfile = async function() {
-  document.getElementById("profile-screen").classList.add("active");
-  
-  const me = await api("/me", {});
-  const res = await api("/balance", {});
-  
-  if (me.id) document.getElementById("profile-id").textContent = "ID: " + me.id;
-  if (res.balance !== undefined) document.getElementById("profile-balance").textContent = res.balance + " ★";
-};
+// Управление экранами
+window.openProfile = function() { document.getElementById("screen-profile").classList.add("active"); };
+window.openFriends = function() { document.getElementById("screen-friends").classList.add("active"); };
+window.openWallet = function() { document.getElementById("screen-wallet").classList.add("active"); };
+window.closeScreen = function(id) { document.getElementById(id).classList.remove("active"); refreshBalance(); };
 
-window.closeProfile = function() {
-  document.getElementById("profile-screen").classList.remove("active");
+// Копирование реф. ссылки
+window.copyRef = function() {
+  const link = document.getElementById("ref-link");
+  link.select();
+  document.execCommand("copy");
+  showToast("Ссылка скопирована!");
 };
 
 // Админка
-window.openAdmin = function() {
-  if (!IS_ADMIN) return;
-  document.getElementById("admin-screen").classList.add("active");
-};
-window.closeAdmin = function() {
-  document.getElementById("admin-screen").classList.remove("active");
-};
 window.adminGive = async function() {
   const uid = document.getElementById("adm-uid").value;
   const amount = document.getElementById("adm-sum").value;
@@ -170,17 +156,21 @@ window.adminGive = async function() {
 window.onload = async () => {
   renderGames();
   refreshBalance();
+  
   const me = await api("/me", {});
   if (me.is_admin) IS_ADMIN = true;
   
-  // Красивая заглушка для аватарки (SVG иконка профиля)
   const defaultPhoto = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E";
   
   if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-    const photo = tg.initDataUnsafe.user.photo_url || defaultPhoto;
+    const u = tg.initDataUnsafe.user;
+    const photo = u.photo_url || defaultPhoto;
     document.getElementById("header-avatar").src = photo;
     document.getElementById("profile-avatar").src = photo;
-    document.getElementById("profile-name").textContent = tg.initDataUnsafe.user.first_name;
+    document.getElementById("profile-name").textContent = u.first_name;
+    document.getElementById("profile-username").textContent = u.username ? "@" + u.username : "ID: " + u.id;
+    document.getElementById("profile-id").textContent = "ID: " + u.id;
+    document.getElementById("ref-link").value = `t.me/NFTUPGame_bot?startapp=${u.id}`;
   } else {
     document.getElementById("header-avatar").src = defaultPhoto;
     document.getElementById("profile-avatar").src = defaultPhoto;
