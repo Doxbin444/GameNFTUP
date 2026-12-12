@@ -37,7 +37,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
   };
 });
 
-// Каталог игр (отрисовка)
+// Каталог игр
 const GAMES_CATALOG = [
   { id: "slots", emoji: "🎰", name: "Слоты" },
   { id: "dice", emoji: "🎲", name: "Кубик" },
@@ -91,7 +91,6 @@ window.openGame = function(id, title) {
   const body = document.getElementById("game-body");
   if (Renderers[id]) {
     body.innerHTML = Renderers[id]();
-    // Обработка кнопок ставки
     document.querySelectorAll('#game-body .chip').forEach(c => {
       c.onclick = () => {
         document.querySelectorAll('#game-body .chip').forEach(x => x.classList.remove('active'));
@@ -136,6 +135,25 @@ window.playGame = async function(game, bet) {
   refreshBalance();
 };
 
+// Профиль
+window.openProfile = async function() {
+  document.getElementById("profile-screen").classList.add("active");
+  
+  const me = await api("/me", {});
+  const res = await api("/balance", {});
+  
+  if (me.id) {
+    document.getElementById("profile-id").textContent = "ID: " + me.id;
+  }
+  if (res.balance !== undefined) {
+    document.getElementById("profile-balance").textContent = res.balance + " ★";
+  }
+};
+
+window.closeProfile = function() {
+  document.getElementById("profile-screen").classList.remove("active");
+};
+
 // Админка
 window.openAdmin = function() {
   if (!IS_ADMIN) return;
@@ -157,30 +175,12 @@ window.onload = async () => {
   refreshBalance();
   const me = await api("/me", {});
   if (me.is_admin) IS_ADMIN = true;
-};
-// Профиль
-window.openProfile = async function() {
-  // Открываем экран
-  document.getElementById("profile-screen").classList.add("active");
   
-  // Получаем данные пользователя
-  const me = await api("/me", {});
-  const res = await api("/balance", {});
-  
-  if (me.id) {
-    document.getElementById("profile-id").textContent = "ID: " + me.id;
-    // Берем имя из Telegram WebApp
-          if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-        document.getElementById("profile-name").textContent = tg.initDataUnsafe.user.first_name;
-        // ВСТАВИТЬ ВОТ ЭТУ СТРОКУ:
-        document.getElementById("profile-avatar").src = tg.initDataUnsafe.user.photo_url || "https://via.placeholder.com/80";
+  // Установка аватарок и имени
+  if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+    const photo = tg.initDataUnsafe.user.photo_url || "https://via.placeholder.com/40";
+    document.getElementById("header-avatar").src = photo;
+    document.getElementById("profile-avatar").src = photo;
+    document.getElementById("profile-name").textContent = tg.initDataUnsafe.user.first_name;
   }
-  
-  if (res.balance !== undefined) {
-    document.getElementById("profile-balance").textContent = res.balance + " ★";
-  }
-};
-
-window.closeProfile = function() {
-  document.getElementById("profile-screen").classList.remove("active");
 };
