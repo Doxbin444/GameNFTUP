@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>NFTUP</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=15">
 <style>
-  html, body { width: 100vw; height: 100vh; margin: 0; padding: 0; overflow: hidden; }
+  html, body { width: 100vw; height: 100vh; margin: 0; padding: 0; overflow: hidden; background: #0f111a; }
   #app-wrapper { width: 100%; height: 100%; display: flex; flex-direction: column; }
 </style>
 </head>
@@ -17,14 +17,12 @@
   <header>
     <div class="header-left">
       <div class="logo">NFTUP</div>
-      <div class="online-badge"><span class="dot"></span> 1 758 онлайн</div>
+      <div class="online-badge"><span class="dot"></span> 1 758</div>
     </div>
     <div class="header-center">
       <button class="nav-btn active">🎮 Игры</button>
       <button class="nav-btn">🎁 Кейсы <span class="badge-free">Бесплатно</span></button>
       <button class="nav-btn">📋 Задания</button>
-      <button class="nav-btn">💎 Бонусы</button>
-      <button class="nav-btn">👑 VIP</button>
     </div>
     <div class="header-right">
       <div class="balance-pill"><span class="star">★</span> <span id="balance">0</span></div>
@@ -65,6 +63,7 @@
     </div>
   </main>
 
+  <!-- Профиль -->
   <div id="screen-profile" class="screen">
     <div class="game-header">
       <button class="back-btn" onclick="closeScreen('screen-profile')">←</button>
@@ -89,7 +88,6 @@
             <button class="btn-secondary" style="flex:1; padding:12px;">Вывести</button>
           </div>
         </div>
-
         <div class="profile-card">
           <h3 style="margin-bottom: 16px; display:flex; align-items:center; gap:8px;">👑 Инвентарь</h3>
           <div id="inventory-grid" style="display:flex; gap:12px;"></div>
@@ -98,9 +96,7 @@
 
       <div class="col-right">
         <div class="profile-card">
-          <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
-            <h2 style="font-size:20px;">Моя статистика</h2>
-          </div>
+          <h2 style="font-size:20px; margin-bottom:20px;">Моя статистика</h2>
           <div class="stats-grid">
             <div class="stat-box"><span>Оборот</span><strong id="stat-turnover">0 ★</strong></div>
             <div class="stat-box"><span>Игр сыграно</span><strong id="stat-games">0</strong></div>
@@ -108,7 +104,6 @@
             <div class="stat-box"><span>Любимая игра</span><strong id="stat-favorite">Нет</strong></div>
           </div>
         </div>
-
         <div class="profile-card" style="display:flex; justify-content:space-between; align-items:center;">
           <div>
             <h3 style="margin-bottom:4px; display:flex; align-items:center; gap:8px;">👥 Друзья</h3>
@@ -120,6 +115,7 @@
     </div>
   </div>
 
+  <!-- Друзья -->
   <div id="screen-friends" class="screen">
     <div class="game-header">
       <button class="back-btn" onclick="closeScreen('screen-friends')">←</button>
@@ -140,6 +136,7 @@
     </div>
   </div>
 
+  <!-- Кошелек -->
   <div id="screen-wallet" class="screen">
     <div class="game-header">
       <button class="back-btn" onclick="closeScreen('screen-wallet')">←</button>
@@ -158,6 +155,7 @@
     </div>
   </div>
 
+  <!-- Игра -->
   <div id="screen-game" class="screen">
     <div class="game-header">
       <button class="back-btn" onclick="closeScreen('screen-game')">←</button>
@@ -169,6 +167,6 @@
   <div id="toast" class="toast"></div>
 </div>
 
-<script src="app.js?v=12"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
