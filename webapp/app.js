@@ -4,6 +4,14 @@ tg.ready(); tg.expand();
 const API = location.origin + "/api";
 let IS_ADMIN = false;
 
+// Каталог игр
+const GAMES_CATALOG = [
+  { id: "slots", emoji: "🎰", name: "Слоты" },
+  { id: "dice", emoji: "🎲", name: "Кубик" },
+  { id: "coin", emoji: "🪙", name: "Монетка" },
+  { id: "mines", emoji: "💣", name: "Мины" }
+];
+
 async function api(path, body) {
   try {
     const r = await fetch(API + path, {
@@ -37,16 +45,9 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
   };
 });
 
-// Каталог игр
-const GAMES_CATALOG = [
-  { id: "slots", emoji: "🎰", name: "Слоты" },
-  { id: "dice", emoji: "🎲", name: "Кубик" },
-  { id: "coin", emoji: "🪙", name: "Монетка" },
-  { id: "mines", emoji: "💣", name: "Мины" }
-];
-
 function renderGames() {
   const grid = document.getElementById("games-grid");
+  if (!grid) return;
   grid.innerHTML = GAMES_CATALOG.map(g => `
     <div class="game-item" onclick="openGame('${g.id}', '${g.name}')">
       <div class="emoji">${g.emoji}</div>
@@ -142,12 +143,8 @@ window.openProfile = async function() {
   const me = await api("/me", {});
   const res = await api("/balance", {});
   
-  if (me.id) {
-    document.getElementById("profile-id").textContent = "ID: " + me.id;
-  }
-  if (res.balance !== undefined) {
-    document.getElementById("profile-balance").textContent = res.balance + " ★";
-  }
+  if (me.id) document.getElementById("profile-id").textContent = "ID: " + me.id;
+  if (res.balance !== undefined) document.getElementById("profile-balance").textContent = res.balance + " ★";
 };
 
 window.closeProfile = function() {
@@ -176,11 +173,16 @@ window.onload = async () => {
   const me = await api("/me", {});
   if (me.is_admin) IS_ADMIN = true;
   
-  // Установка аватарок и имени
+  // Красивая заглушка для аватарки (SVG иконка профиля)
+  const defaultPhoto = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E";
+  
   if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-    const photo = tg.initDataUnsafe.user.photo_url || "https://via.placeholder.com/40";
+    const photo = tg.initDataUnsafe.user.photo_url || defaultPhoto;
     document.getElementById("header-avatar").src = photo;
     document.getElementById("profile-avatar").src = photo;
     document.getElementById("profile-name").textContent = tg.initDataUnsafe.user.first_name;
+  } else {
+    document.getElementById("header-avatar").src = defaultPhoto;
+    document.getElementById("profile-avatar").src = defaultPhoto;
   }
 };
