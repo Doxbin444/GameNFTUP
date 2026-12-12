@@ -1,6 +1,15 @@
 # ============================================================
 # run.py — бот + API + игровая логика + админка
-# ============================================================
+import subprocess
+import sys
+
+# Принудительная установка библиотек при старте (для Bothost)
+try:
+    import greenlet
+except ImportError:
+    print("Установка greenlet и SQLAlchemy...")
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "greenlet", "SQLAlchemy[asyncio]"])
+    print("Установка завершена!")# ============================================================
 import asyncio, logging, os, random, json
 from datetime import datetime, timedelta
 from aiohttp import web
