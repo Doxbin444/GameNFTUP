@@ -28,19 +28,33 @@ function showToast(text) {
   window.__toastT = setTimeout(() => t.classList.remove("show"), 2500);
 }
 
+// Управление выпадающим меню
+window.toggleDropdown = function() {
+  const d = document.getElementById("profile-dropdown");
+  d.classList.toggle("active");
+};
+// Закрыть меню при клике вне его
+document.addEventListener('click', function(event) {
+  const d = document.getElementById("profile-dropdown");
+  if (d && d.classList.contains("active") && !event.target.closest('.avatar-container')) {
+    d.classList.remove("active");
+  }
+});
+
 async function refreshBalance() {
   const res = await api("/balance", {});
   if (res.balance !== undefined) {
     document.getElementById("balance").textContent = res.balance;
+    document.getElementById("profile-balance").textContent = res.balance;
+    document.getElementById("dropdown-balance").textContent = res.balance;
   }
 }
 
-document.querySelectorAll('.nav-btn').forEach(btn => {
+// Навигация
+document.querySelectorAll('.header-center .nav-btn').forEach(btn => {
   btn.onclick = () => {
-    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.header-center .nav-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
   };
 });
 
@@ -113,14 +127,13 @@ window.playGame = async function(game, bet) {
   refreshBalance();
 };
 
-// Открытие СВОЕГО профиля
 window.openProfile = async function() { 
+  document.getElementById("profile-dropdown").classList.remove("active");
   document.getElementById("screen-profile").classList.add("active"); 
-  const data = await api("/profile", {}); // Без target_id вернет свой профиль
+  const data = await api("/profile", {}); 
   
   document.getElementById("profile-name").textContent = data.name;
   document.getElementById("profile-username").textContent = "ID: " + data.id;
-  document.getElementById("profile-balance").textContent = data.balance;
   document.getElementById("profile-avatar").src = data.photo || DEFAULT_AVATAR;
   
   document.getElementById("stat-turnover").textContent = data.stats.total_bet + " ★";
@@ -135,53 +148,22 @@ window.openProfile = async function() {
   `).join('') : '<div style="color:var(--text-muted); font-size:12px;">Пусто</div>';
 };
 
-// Открытие ЧУЖОГО профиля (друга)
-window.openFriendProfile = async function(friendId) {
-  document.getElementById("screen-friend-profile").classList.add("active");
-  const data = await api("/profile", { target_id: friendId });
-  
-  document.getElementById("f-name").textContent = data.name;
-  document.getElementById("f-id").textContent = "ID: " + data.id;
-  document.getElementById("f-balance").textContent = data.balance;
-  document.getElementById("f-avatar").src = data.photo || DEFAULT_AVATAR;
-  
-  document.getElementById("f-stat-turnover").textContent = data.stats.total_bet + " ★";
-  document.getElementById("f-stat-games").textContent = data.stats.games;
-  document.getElementById("f-stat-wins").textContent = data.stats.wins;
-  document.getElementById("f-stat-favorite").textContent = data.stats.favorite;
+window.goToTelegramProfile = function(username) {
+  if (!username) { showToast("У этого игрока нет @username"); return; }
+  tg.openTelegramLink(`https://t.me/${username}`);
 };
 
 window.openFriends = async function() { 
+  document.getElementById("profile-dropdown").classList.remove("active");
   document.getElementById("screen-friends").classList.add("active"); 
   const data = await api("/friends", {});
   
   document.getElementById("friends-list").innerHTML = data.friends.length ? data.friends.map(f => `
-    <div class="friend-item" style="cursor:pointer;" onclick="openFriendProfile(${f.id})">
-      <img src="${f.photo || DEFAULT_AVATAR}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
-      <div><p style="font-weight:700;">${f.name}</p></div>
+    <div class="friend-item" style="cursor:pointer;" onclick="goToTelegramProfile('${f.username}')">
+      <img src="${f.photo || DEFAULT_AVATAR}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #2a2e45;">
+      <div>
+        <p style="font-weight:700;">${f.name}</p>
+        ${f.username ? `<p style="color:var(--text-muted); font-size:12px;">@${f.username}</p>` : ''}
+      </div>
     </div>
-  `).join('') : '<div style="color:var(--text-muted); font-size:12px;">Нет друзей</div>';
-};
-
-window.openWallet = function() { document.getElementById("screen-wallet").classList.add("active"); };
-window.closeScreen = function(id) { document.getElementById(id).classList.remove("active"); refreshBalance(); };
-
-window.copyRef = function() {
-  const link = document.getElementById("ref-link");
-  link.select(); document.execCommand("copy");
-  showToast("Ссылка скопирована!");
-};
-
-window.onload = async () => {
-  renderGames();
-  refreshBalance();
-  
-  if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-    const u = tg.initDataUnsafe.user;
-    document.getElementById("header-avatar").src = u.photo_url || DEFAULT_AVATAR;
-    document.getElementById("profile-avatar").src = u.photo_url || DEFAULT_AVATAR;
-    
-    // Генерация реферальной ссылки
-    document.getElementById("ref-link").value = `https://t.me/NFTUPGame_bot?start=ref_${u.id}`;
-  }
-};
+  `).join('') : '<div style="color:var(--text-muted); font-size:
