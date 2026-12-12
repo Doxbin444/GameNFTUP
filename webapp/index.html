@@ -2,33 +2,37 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>NFTUP</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
+<style>
+  /* Отключаем прокрутку body, чтобы приложение занимало ровно экран */
+  body { overflow: hidden; height: 100vh; width: 100vw; }
+  #app-wrapper { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+</style>
 </head>
 <body>
 
+<div id="app-wrapper">
   <header>
     <div class="header-left">
       <div class="logo">NFTUP</div>
       <div class="online-badge"><span class="dot"></span> 1 758 онлайн</div>
     </div>
     <div class="header-center">
-      <button class="nav-btn active" onclick="closeScreen('screen-profile')">🎮 Игры</button>
-      <button class="nav-btn" onclick="closeScreen('screen-profile')">🎁 Кейсы <span class="badge-free">Бесплатно</span></button>
-      <button class="nav-btn" onclick="closeScreen('screen-profile')">📋 Задания</button>
-      <button class="nav-btn" onclick="closeScreen('screen-profile')">💎 Бонусы</button>
-      <button class="nav-btn" onclick="closeScreen('screen-profile')">👑 VIP</button>
+      <button class="nav-btn active">🎮 Игры</button>
+      <button class="nav-btn">🎁 Кейсы <span class="badge-free">Бесплатно</span></button>
+      <button class="nav-btn">📋 Задания</button>
+      <button class="nav-btn">💎 Бонусы</button>
+      <button class="nav-btn">👑 VIP</button>
     </div>
     <div class="header-right">
       <div class="balance-pill"><span class="star">★</span> <span id="balance">0</span></div>
       <button class="btn-deposit" onclick="openWallet()">Пополнить</button>
       
-      <!-- Кнопка вызова меню профиля -->
       <div class="avatar-container">
         <img id="header-avatar" class="avatar" src="" onclick="toggleDropdown()">
-        <!-- Выпадающее меню -->
         <div id="profile-dropdown" class="dropdown">
           <div class="dropdown-header">
             <img id="dropdown-avatar" src="" style="width:36px; height:36px; border-radius:50%; margin-right:10px;">
@@ -41,8 +45,7 @@
             <div onclick="openProfile()">👤 Профиль</div>
             <div onclick="openFriends()">👥 Друзья</div>
             <div onclick="openWallet()">👛 Кошелек</div>
-            <div onclick="openProfile()">👑 VIP-клуб <span style="color:var(--text-muted); float:right;">Новичок</span></div>
-            <div style="color:#ef4444; margin-top:10px;" onclick="tg.close()">🚪 Выйти</div>
+            <div onclick="tg.close()">🚪 Выйти</div>
           </div>
         </div>
       </div>
@@ -50,7 +53,6 @@
   </header>
 
   <main id="content">
-    <!-- Главная (Игры) -->
     <div id="tab-games" class="tab-content active">
       <div class="hero-banner">
         <div class="hero-text">
@@ -65,17 +67,13 @@
     </div>
   </main>
 
-  <!-- ЭКРАН: ПРОФИЛЬ (Десктопный вид как на скрине) -->
   <div id="screen-profile" class="screen">
     <div class="game-header">
       <button class="back-btn" onclick="closeScreen('screen-profile')">←</button>
       <h2>Профиль</h2>
     </div>
-    
     <div class="profile-desktop-layout">
-      <!-- ЛЕВАЯ КОЛОНКА -->
       <div class="col-left">
-        <!-- Карточка юзера -->
         <div class="profile-card user-card">
           <div style="display:flex; align-items:center; gap:16px; margin-bottom: 20px;">
             <img id="profile-avatar" class="avatar" style="width: 72px; height: 72px;" src="">
@@ -84,76 +82,35 @@
               <p id="profile-username" style="color: var(--text-muted); font-size: 14px;">@username</p>
             </div>
           </div>
-          
           <div style="margin-bottom: 20px;">
             <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 6px;">Баланс</p>
             <div style="font-size: 36px; font-weight: 800; color: var(--text);"><span id="profile-balance" style="color: var(--gold);">0</span> ★</div>
           </div>
-          
           <div style="display:flex; gap:12px;">
             <button class="btn-primary" style="flex:1; padding:12px;" onclick="openWallet()">Пополнить</button>
             <button class="btn-secondary" style="flex:1; padding:12px;">Вывести</button>
           </div>
-          
-          <div style="margin-top: 20px; display:flex; align-items:center; gap:10px;">
-            <div style="width:32px; height:32px; border-radius:50%; background:#3a3e55;"></div>
-            <div style="flex:1;">
-              <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
-                <span>Новичок &rarr; Iron</span>
-                <span style="color:var(--text-muted)">еще 90 603 ★</span>
-              </div>
-              <div style="height:4px; background:#2a2e45; border-radius:2px; width:100%;"><div style="width:10%; height:100%; background:var(--primary); border-radius:2px;"></div></div>
-            </div>
-          </div>
         </div>
 
-        <!-- Промокод -->
         <div class="profile-card">
-          <h3 style="margin-bottom: 16px; display:flex; align-items:center; gap:8px;">🎁 Промокод</h3>
-          <div style="display:flex; gap:8px;">
-            <input type="text" placeholder="Ваш код" style="flex:1; background:rgba(0,0,0,0.2); border:none; color:#fff; padding:12px; border-radius:12px;">
-            <button class="btn-primary">Активировать</button>
-          </div>
-        </div>
-
-        <!-- Инвентарь -->
-        <div class="profile-card">
-          <div style="display:flex; justify-content:space-between; margin-bottom:16px;">
-            <h3 style="display:flex; align-items:center; gap:8px;">👑 Инвентарь</h3>
-            <span style="color:var(--primary); font-size:12px; cursor:pointer;">Все ></span>
-          </div>
-          <div id="inventory-grid" style="display:flex; gap:12px;">
-            <div style="color:var(--text-muted); font-size:12px;">Пусто</div>
-          </div>
+          <h3 style="margin-bottom: 16px; display:flex; align-items:center; gap:8px;">👑 Инвентарь</h3>
+          <div id="inventory-grid" style="display:flex; gap:12px;"></div>
         </div>
       </div>
 
-      <!-- ПРАВАЯ КОЛОНКА -->
       <div class="col-right">
-        <!-- Статистика -->
         <div class="profile-card">
           <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
             <h2 style="font-size:20px;">Моя статистика</h2>
           </div>
-          
-          <div class="best-win-card" style="background: linear-gradient(90deg, rgba(124,92,255,0.1), transparent); border-radius:12px; padding:16px; display:flex; gap:16px; align-items:center; margin-bottom:20px;">
-            <div style="font-size:32px;">🎰</div>
-            <div>
-              <p style="font-size:12px; color:var(--text-muted);">Лучший выигрыш</p>
-              <div style="font-size:24px; font-weight:800; color:var(--gold);">0 ★</div>
-              <p style="font-size:12px; color:var(--text-muted);">Слоты</p>
-            </div>
-          </div>
-
           <div class="stats-grid">
             <div class="stat-box"><span>Оборот</span><strong id="stat-turnover">0 ★</strong></div>
             <div class="stat-box"><span>Игр сыграно</span><strong id="stat-games">0</strong></div>
             <div class="stat-box"><span>Выигрышей</span><strong id="stat-wins">0</strong></div>
-            <div class="stat-box"><span>Любимая игра</span><strong id="stat-favorite" style="display:flex; align-items:center; gap:6px;">🎰 Слоты</strong></div>
+            <div class="stat-box"><span>Любимая игра</span><strong id="stat-favorite">Нет</strong></div>
           </div>
         </div>
 
-        <!-- Друзья -->
         <div class="profile-card" style="display:flex; justify-content:space-between; align-items:center;">
           <div>
             <h3 style="margin-bottom:4px; display:flex; align-items:center; gap:8px;">👥 Друзья</h3>
@@ -165,7 +122,6 @@
     </div>
   </div>
 
-  <!-- ЭКРАН: ДРУЗЬЯ -->
   <div id="screen-friends" class="screen">
     <div class="game-header">
       <button class="back-btn" onclick="closeScreen('screen-friends')">←</button>
@@ -179,7 +135,6 @@
           <button class="btn-primary" onclick="copyRef()">Копировать</button>
         </div>
       </div>
-      
       <div class="profile-card">
         <h3 style="margin-bottom: 16px;">Ваши друзья</h3>
         <div id="friends-list" style="display:flex; flex-direction:column; gap:8px;"></div>
@@ -187,7 +142,6 @@
     </div>
   </div>
 
-  <!-- ЭКРАН: КОШЕЛЕК -->
   <div id="screen-wallet" class="screen">
     <div class="game-header">
       <button class="back-btn" onclick="closeScreen('screen-wallet')">←</button>
@@ -206,16 +160,17 @@
     </div>
   </div>
 
-  <!-- ЭКРАН: ИГРА -->
   <div id="screen-game" class="screen">
     <div class="game-header">
       <button class="back-btn" onclick="closeScreen('screen-game')">←</button>
       <h2 id="game-title"></h2>
     </div>
-    <div id="game-body"></div>
+    <div id="game-body" style="flex:1; overflow-y:auto;"></div>
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="app.js?v=10"></script>
+</div>
+
+<script src="app.js?v=11"></script>
 </body>
 </html>
