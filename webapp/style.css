@@ -127,3 +127,8 @@ header {
 /* Game Specifics (Slots) */
 .reels { display: flex; justify-content: center; gap: 10px; margin: 40px 0; }
 .reel { width: 80px; height: 80px; background: var(--bg-card); border-radius: 16px; display: flex; justify-content: center; align-items: center; font-size: 40px; }
+.avatar {
+  width: 32px; height: 32px; border-radius: 50%; 
+  background: #2a2e45; border: 2px solid var(--primary);
+  box-shadow: 0 0 10px rgba(124,92,255,0.3);
+}
