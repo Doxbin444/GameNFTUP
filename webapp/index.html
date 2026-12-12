@@ -14,7 +14,7 @@
       <div class="logo">NFTUP</div>
       <div class="online-badge"><span class="dot"></span> 2 449 онлайн</div>
     </div>
-    <div class="header-right">
+    <div class="avatar" id="user-avatar" onclick="openProfile()" style="cursor: pointer;"></div>
       <div class="balance-pill"><span class="star">★</span> <span id="balance">0</span></div>
       <button class="btn-deposit">Пополнить</button>
       <div class="avatar" id="user-avatar"></div>
@@ -101,9 +101,31 @@
       <button class="btn-primary" onclick="adminGive()">Выдать</button>
     </div>
   </div>
+  <!-- Экран профиля -->
+  <div id="profile-screen" class="screen">
+    <div class="game-header">
+      <button class="back-btn" onclick="closeProfile()">←</button>
+      <h2>Профиль</h2>
+    </div>
+    
+    <div style="padding: 16px; text-align: center;">
+      <div class="avatar" style="width: 80px; height: 80px; margin: 0 auto 16px; background: var(--primary);"></div>
+      <h2 id="profile-name" style="margin-bottom: 4px;">Пользователь</h2>
+      <p id="profile-id" style="color: var(--text-muted); font-size: 14px; margin-bottom: 24px;">ID: 0</p>
+      
+      <div class="stat-card" style="text-align: left; margin-bottom: 12px;">
+        <span>Баланс:</span>
+        <div style="font-size: 24px; color: var(--gold); margin-top: 8px;" id="profile-balance">0 ★</div>
+      </div>
 
+      <div class="stat-card" style="text-align: left;">
+        <span>Статус:</span>
+        <div style="font-size: 16px; margin-top: 8px;">🥉 Новичок</div>
+      </div>
+    </div>
+  </div>
   <div id="toast" class="toast"></div>
   <script src="games.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
