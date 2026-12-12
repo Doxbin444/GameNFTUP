@@ -1,190 +1,186 @@
-const tg = window.Telegram.WebApp;
-tg.ready(); tg.expand();
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NFTUP</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
 
-const API = location.origin + "/api";
-const GAMES_CATALOG = [
-  { id: "slots", emoji: "🎰", name: "Слоты" },
-  { id: "dice", emoji: "🎲", name: "Кубик" },
-  { id: "coin", emoji: "🪙", name: "Монетка" },
-  { id: "mines", emoji: "💣", name: "Мины" }
-];
-
-async function api(path, body) {
-  try {
-    const r = await fetch(API + path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Telegram-Init-Data": tg.initData || "" },
-      body: JSON.stringify(body || {})
-    });
-    return await r.json();
-  } catch (e) { return {}; }
-}
-
-function showToast(text) {
-  const t = document.getElementById("toast");
-  t.textContent = text; t.classList.add("show");
-  clearTimeout(window.__toastT);
-  window.__toastT = setTimeout(() => t.classList.remove("show"), 2500);
-}
-
-async function refreshBalance() {
-  const res = await api("/balance", {});
-  if (res.balance !== undefined) {
-    document.getElementById("balance").textContent = res.balance;
-    document.getElementById("profile-balance").textContent = res.balance;
-  }
-}
-
-document.querySelectorAll('.nav-btn').forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
-  };
-});
-
-function renderGames() {
-  const grid = document.getElementById("games-grid");
-  if (!grid) return;
-  grid.innerHTML = GAMES_CATALOG.map(g => `
-    <div class="game-item" onclick="openGame('${g.id}', '${g.name}')">
-      <div class="emoji">${g.emoji}</div>
-      <div class="title">${g.name}</div>
+  <header>
+    <div class="header-left">
+      <div class="logo">NFTUP</div>
     </div>
-  `).join('');
-}
-
-const Renderers = {
-  slots: () => `
-    <div class="reels" id="reels">
-      <div class="reel" id="r0">🍒</div><div class="reel" id="r1">🍋</div><div class="reel" id="r2">🍇</div>
+    <div class="header-right">
+      <div class="balance-pill"><span class="star">★</span> <span id="balance">0</span></div>
+      <button class="btn-deposit" onclick="openWallet()">Пополнить</button>
+      <img id="header-avatar" class="avatar" src="" onclick="openProfile()" style="cursor: pointer;">
     </div>
-    <div class="bet-controls">
-      <div class="bet-row"><button class="chip active" data-bet="50">50 ★</button><button class="chip" data-bet="100">100 ★</button></div>
-      <button class="play-btn" onclick="playGame('slots', document.querySelector('#game-body .chip.active').dataset.bet)">Играть</button>
-    </div><div id="result"></div>`,
-  dice: () => `
-    <div style="font-size:96px; text-align:center; margin:40px 0;" id="dice">⚀</div>
-    <div class="bet-controls">
-      <div class="bet-row"><button class="chip active" data-bet="50">50 ★</button></div>
-      <button class="play-btn" onclick="playGame('dice', document.querySelector('#game-body .chip.active').dataset.bet)">Бросить</button>
-    </div><div id="result"></div>`,
-  coin: () => `
-    <div style="font-size:88px; text-align:center; margin:40px 0;" id="coin">🪙</div>
-    <div class="bet-controls">
-      <div class="bet-row"><button class="chip active" data-bet="50">50 ★</button></div>
-      <button class="play-btn" onclick="playGame('coin', document.querySelector('#game-body .chip.active').dataset.bet)">Крутить</button>
-    </div><div id="result"></div>`
-};
+  </header>
 
-window.openGame = function(id, title) {
-  document.getElementById("game-title").textContent = title;
-  const body = document.getElementById("game-body");
-  if (Renderers[id]) {
-    body.innerHTML = Renderers[id]();
-    document.querySelectorAll('#game-body .chip').forEach(c => {
-      c.onclick = () => {
-        document.querySelectorAll('#game-body .chip').forEach(x => x.classList.remove('active'));
-        c.classList.add('active');
-      };
-    });
-  } else { body.innerHTML = "<div class='empty-state'>В разработке...</div>"; }
-  document.getElementById("screen-game").classList.add("active");
-};
+  <nav class="main-nav">
+    <button class="nav-btn active" data-tab="games">🎮 Игры</button>
+    <button class="nav-btn" data-tab="cases">🎁 Кейсы</button>
+    <button class="nav-btn" data-tab="tasks">📋 Задания</button>
+    <button class="nav-btn" data-tab="bonuses">💎 Бонусы</button>
+    <button class="nav-btn" data-tab="vip">👑 VIP</button>
+  </nav>
 
-window.playGame = async function(game, bet) {
-  const res = await api("/play", { game, bet: parseInt(bet), params: {} });
-  if (res.error) return showToast(res.error);
-  
-  document.getElementById("result").innerHTML = `<div class="result-banner ${res.win ? 'win' : 'lose'}">${res.win ? '+' + res.payout + ' ★' : 'Проигрыш'}</div>`;
-  if (res.gift) showToast(`🎁 Выпал НФТ: ${res.gift.name}!`);
-  
-  if (game === 'slots') {
-    const reels = [document.getElementById("r0"), document.getElementById("r1"), document.getElementById("r2")];
-    reels.forEach(r => r.textContent = "...");
-    setTimeout(() => { res.detail.reels.forEach((s, i) => reels[i].textContent = s); }, 500);
-  } else if (game === 'dice') {
-    const el = document.getElementById("dice");
-    el.textContent = "...";
-    setTimeout(() => el.textContent = ["⚀","⚁","⚂","⚃","⚄","⚅"][res.detail.roll - 1], 500);
-  } else if (game === 'coin') {
-    const el = document.getElementById("coin");
-    el.textContent = "...";
-    setTimeout(() => el.textContent = res.detail.side === "heads" ? "🦅" : "🌿", 500);
-  }
-  refreshBalance();
-};
-
-window.openProfile = async function() { 
-  document.getElementById("screen-profile").classList.add("active"); 
-  const data = await api("/stats", {});
-  
-  if (data.stats) {
-    document.getElementById("stat-turnover").textContent = data.stats.total_bet + " ★";
-    document.getElementById("stat-games").textContent = data.stats.games;
-    document.getElementById("stat-wins").textContent = data.stats.wins;
-    document.getElementById("stat-favorite").textContent = data.stats.favorite;
-  }
-  
-  if (data.inventory) {
-    const invGrid = document.getElementById("inventory-grid");
-    invGrid.innerHTML = data.inventory.length ? data.inventory.map(i => `
-      <div class="inv-item">🎁<br><span style="font-size:10px; font-weight:800;">${i.price} ★</span></div>
-    `).join('') : '<div style="color:var(--text-muted); font-size:12px;">Пусто</div>';
-  }
-  
-  if (data.friends) {
-    document.getElementById("profile-friends-count").textContent = data.friends.length;
-  }
-};
-
-window.openFriends = async function() { 
-  document.getElementById("screen-friends").classList.add("active"); 
-  const data = await api("/stats", {});
-  
-  document.getElementById("friends-count").textContent = data.friends ? data.friends.length : 0;
-
-  if (data.friends) {
-    document.getElementById("friends-list").innerHTML = data.friends.length ? data.friends.map(f => `
-      <div class="friend-item" style="cursor:pointer;" onclick="showToast('Профиль друга в разработке')">
-        <div class="friend-avatar">${f.name[0].toUpperCase()}</div>
-        <div><p style="font-weight:700;">${f.name}</p></div>
+  <main id="content">
+    <div id="tab-games" class="tab-content active">
+      <div class="hero-banner">
+        <div class="hero-text">
+          <h1>Подарок</h1>
+          <p>за пополнение</p>
+          <button class="btn-primary" onclick="openWallet()">Пополнить</button>
+        </div>
+        <div class="hero-image">🎁</div>
       </div>
-    `).join('') : '<div style="color:var(--text-muted); font-size:12px;">Нет друзей</div>';
-  }
-};
+      <h2 class="section-title">Игры</h2>
+      <div class="games-grid" id="games-grid"></div>
+    </div>
+    <div id="tab-cases" class="tab-content"><h2 class="section-title">Скоро...</h2></div>
+    <div id="tab-tasks" class="tab-content"><h2 class="section-title">Скоро...</h2></div>
+    <div id="tab-bonuses" class="tab-content"><h2 class="section-title">Скоро...</h2></div>
+    <div id="tab-vip" class="tab-content"><h2 class="section-title">Скоро...</h2></div>
+  </main>
 
-window.openWallet = function() { document.getElementById("screen-wallet").classList.add("active"); };
-window.closeScreen = function(id) { document.getElementById(id).classList.remove("active"); refreshBalance(); };
+  <!-- ЭКРАН: МОЙ ПРОФИЛЬ -->
+  <div id="screen-profile" class="screen">
+    <div class="game-header">
+      <button class="back-btn" onclick="closeScreen('screen-profile')">←</button>
+      <h2>Профиль</h2>
+    </div>
+    <div class="profile-layout">
+      <div class="profile-card">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom: 20px;">
+          <img id="profile-avatar" class="avatar" style="width: 64px; height: 64px;" src="">
+          <div>
+            <h2 id="profile-name" style="margin-bottom: 2px;">Игрок</h2>
+            <p id="profile-username" style="color: var(--text-muted); font-size: 13px;">@username</p>
+          </div>
+        </div>
+        <div class="balance-block">
+          <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 4px;">Баланс</p>
+          <div style="font-size: 32px; font-weight: 800; color: var(--text);"><span id="profile-balance">0</span> ★</div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:20px;">
+          <button class="btn-primary" style="flex:1;" onclick="openWallet()">Пополнить</button>
+          <button class="btn-secondary" style="flex:1;">Вывести</button>
+        </div>
+      </div>
 
-window.copyRef = function() {
-  const link = document.getElementById("ref-link");
-  link.select();
-  document.execCommand("copy");
-  showToast("Ссылка скопирована!");
-};
+      <div class="profile-card">
+        <h3>Моя статистика</h3>
+        <div class="stats-grid" style="margin-top:12px;">
+          <div class="stat-box"><span>Оборот</span><strong id="stat-turnover">0 ★</strong></div>
+          <div class="stat-box"><span>Игр</span><strong id="stat-games">0</strong></div>
+          <div class="stat-box"><span>Побед</span><strong id="stat-wins">0</strong></div>
+          <div class="stat-box"><span>Любимая</span><strong id="stat-favorite">Нет</strong></div>
+        </div>
+      </div>
 
-window.onload = async () => {
-  renderGames();
-  refreshBalance();
-  
-  if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-    const u = tg.initDataUnsafe.user;
-    const photo = u.photo_url || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E";
-    document.getElementById("header-avatar").src = photo;
-    document.getElementById("profile-avatar").src = photo;
-    document.getElementById("profile-name").textContent = u.first_name;
-    document.getElementById("profile-username").textContent = u.username ? "@" + u.username : "ID: " + u.id;
-    
-    // Генерация уникальной ссылки для этого пользователя
-    document.getElementById("ref-link").value = `https://t.me/NFTUPGame_bot?start=ref_${u.id}`;
-    
-    // Обработка перехода по ссылке (если внутри Mini App)
-    const urlParams = new URLSearchParams(window.location.search);
-    const ref = urlParams.get('startapp') || urlParams.get('ref');
-    if (ref && ref !== String(u.id)) {
-      api("/ref_join", { user_id: u.id, referrer_id: parseInt(ref) });
-    }
-  }
-};
+      <div class="profile-card" style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h3 style="margin-bottom:4px;">👥 Друзья</h3>
+          <p style="color:var(--text-muted); font-size:13px;"><span id="profile-friends-count">0</span> друзей</p>
+        </div>
+        <button class="btn-primary" onclick="openFriends()">Пригласить</button>
+      </div>
+
+      <div class="profile-card">
+        <h3 style="margin-bottom: 12px;">Инвентарь (НФТ)</h3>
+        <div id="inventory-grid" style="display:flex; gap:12px; flex-wrap:wrap;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН: ПРОФИЛЬ ДРУГА -->
+  <div id="screen-friend-profile" class="screen">
+    <div class="game-header">
+      <button class="back-btn" onclick="closeScreen('screen-friend-profile')">←</button>
+      <h2>Профиль друга</h2>
+    </div>
+    <div class="profile-layout">
+      <div class="profile-card">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom: 20px;">
+          <img id="f-avatar" class="avatar" style="width: 64px; height: 64px;" src="">
+          <div>
+            <h2 id="f-name" style="margin-bottom: 2px;">Игрок</h2>
+            <p id="f-id" style="color: var(--text-muted); font-size: 13px;">ID: 0</p>
+          </div>
+        </div>
+        <div class="balance-block">
+          <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 4px;">Баланс</p>
+          <div style="font-size: 32px; font-weight: 800; color: var(--text);"><span id="f-balance">0</span> ★</div>
+        </div>
+      </div>
+
+      <div class="profile-card">
+        <h3>Статистика</h3>
+        <div class="stats-grid" style="margin-top:12px;">
+          <div class="stat-box"><span>Оборот</span><strong id="f-stat-turnover">0 ★</strong></div>
+          <div class="stat-box"><span>Игр</span><strong id="f-stat-games">0</strong></div>
+          <div class="stat-box"><span>Побед</span><strong id="f-stat-wins">0</strong></div>
+          <div class="stat-box"><span>Любимая</span><strong id="f-stat-favorite">Нет</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН: ДРУЗЬЯ -->
+  <div id="screen-friends" class="screen">
+    <div class="game-header">
+      <button class="back-btn" onclick="closeScreen('screen-friends')">←</button>
+      <h2>Друзья</h2>
+    </div>
+    <div class="profile-layout">
+      <div class="profile-card">
+        <h3>Моя ссылка</h3>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <input type="text" id="ref-link" readonly style="flex:1; background:var(--bg); border:none; color:#fff; padding:10px; border-radius:8px; font-size:12px;">
+          <button class="btn-primary" onclick="copyRef()">Копировать</button>
+        </div>
+      </div>
+      
+      <div class="profile-card">
+        <h3 style="margin-bottom: 16px;">Ваши друзья</h3>
+        <div id="friends-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН: КОШЕЛЕК -->
+  <div id="screen-wallet" class="screen">
+    <div class="game-header">
+      <button class="back-btn" onclick="closeScreen('screen-wallet')">←</button>
+      <h2>Кошелек</h2>
+    </div>
+    <div class="profile-layout">
+      <div class="wallet-tabs">
+        <button class="active">Пополнить</button>
+        <button>Вывести</button>
+      </div>
+      <div class="pay-methods">
+        <div class="pay-card">💎<br><span>GRAM</span></div>
+        <div class="pay-card">⭐<br><span>Stars</span></div>
+        <div class="pay-card">🎁<br><span>Подарком</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН: ИГРА -->
+  <div id="screen-game" class="screen">
+    <div class="game-header">
+      <button class="back-btn" onclick="closeScreen('screen-game')">←</button>
+      <h2 id="game-title"></h2>
+    </div>
+    <div id="game-body"></div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js?v=7"></script>
+</body>
+</html>
