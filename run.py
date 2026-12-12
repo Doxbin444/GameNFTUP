@@ -442,9 +442,10 @@ async def start_api():
     app.router.add_static("/", "webapp", show_index=True)
     runner = web.AppRunner(app)
     await runner.setup()
-    site = web.TCPSite(runner, "0.0.0.0", 8080)
+    port = int(os.getenv("PORT", 8080))
+    site = web.TCPSite(runner, "0.0.0.0", port)
     await site.start()
-    print("API on :8080")
+    print(f"API on :{port}")
 
 async def main():
     logging.basicConfig(level=logging.INFO)
