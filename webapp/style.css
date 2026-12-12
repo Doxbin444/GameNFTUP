@@ -9,11 +9,10 @@
   --text: #ffffff;
   --text-muted: #8b90a0;
 }
-html, body { width: 100%; height: 100%; overflow: hidden; }
 body { background: var(--bg); color: var(--text); }
 
 /* Header */
-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; background: #12141f; height: 60px; flex-shrink: 0; z-index: 50; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; background: #12141f; height: 60px; flex-shrink: 0; z-index: 50; width: 100%; }
 .header-left { display: flex; align-items: center; gap: 16px; }
 .logo { font-size: 22px; font-weight: 900; font-style: italic; }
 .online-badge { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
@@ -37,7 +36,7 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .dropdown-menu div:hover { background: rgba(255,255,255,0.05); }
 
 /* Content */
-#content { padding: 24px; max-width: 1200px; margin: 0 auto; width: 100%; height: calc(100% - 60px); overflow-y: auto; }
+#content { padding: 24px; max-width: 1200px; margin: 0 auto; width: 100%; flex: 1; overflow-y: auto; }
 .tab-content { display: none; }
 .tab-content.active { display: block; }
 
@@ -66,9 +65,9 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .game-header { display: flex; align-items: center; padding: 16px 24px; gap: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); background: #12141f; flex-shrink: 0; }
 .back-btn { background: var(--bg-card); border: none; color: #fff; width: 40px; height: 40px; border-radius: 12px; font-size: 20px; cursor: pointer; }
 
-/* Profile Desktop Layout */
+/* Profile Layout */
 .profile-desktop-layout { display: grid; grid-template-columns: 1fr 1.5fr; gap: 20px; padding: 24px; max-width: 1200px; margin: 0 auto; width: 100%; overflow-y: auto; }
-@media (max-width: 900px) { .profile-desktop-layout { grid-template-columns: 1fr; } }
+.profile-layout { padding: 16px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
 .col-left, .col-right { display: flex; flex-direction: column; gap: 20px; }
 .profile-card { background: var(--bg-card); border-radius: 20px; padding: 24px; border: 1px solid rgba(255,255,255,0.02); }
 .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -76,17 +75,8 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .stat-box span { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
 .stat-box strong { font-size: 20px; }
 
-/* Mobile Profile */
-.profile-layout { padding: 16px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
-.friend-item { display: flex; align-items: center; gap: 12px; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 12px; }
-.wallet-tabs { display: flex; gap: 8px; background: var(--bg-card); padding: 6px; border-radius: 12px; }
-.wallet-tabs button { flex: 1; padding: 12px; border: none; background: transparent; color: var(--text-muted); border-radius: 8px; font-weight: 700; cursor: pointer; }
-.wallet-tabs button.active { background: var(--primary); color: #fff; }
-.pay-methods { display: flex; gap: 12px; }
-.pay-card { flex: 1; background: var(--bg-card); padding: 20px; border-radius: 16px; text-align: center; font-size: 14px; font-weight: 700; border: 1px solid rgba(255,255,255,0.05); }
-
 /* Game UI Generic */
-#game-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; padding: 24px; }
+#game-body { padding: 24px; }
 .bet-controls { margin-top: auto; padding-top: 20px; }
 .bet-row { display: flex; gap: 8px; margin-bottom: 12px; }
 .chip { flex: 1; background: var(--bg-card); color: #fff; border: none; padding: 16px; border-radius: 12px; font-weight: 700; cursor: pointer; }
@@ -98,114 +88,44 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .result-banner.win { background: rgba(34,197,94,0.2); color: #22c55e; }
 .result-banner.lose { background: rgba(239,68,68,0.2); color: #ef4444; }
 
-/* =========================================
-   MINES GAME (ТОЧНАЯ КОПИЯ RUBUP)
-   ========================================= */
-.mines-wrapper {
-  display: grid;
-  grid-template-columns: 300px 1fr 140px; /* 3 колонки: настройки, поле, множители */
-  gap: 24px;
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
-  align-items: start;
-}
-
-/* Настройки слева */
-.mines-sidebar {
-  background: #1a1e2d;
-  border-radius: 20px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.mines-mode-switch {
-  display: flex;
-  background: #141724;
-  border-radius: 12px;
-  padding: 4px;
-  margin-bottom: 8px;
-}
-.mines-mode-switch button {
-  flex: 1; padding: 10px; border: none; background: transparent;
-  color: var(--text-muted); font-weight: 700; border-radius: 8px; cursor: pointer;
-}
+/* MINES */
+.mines-wrapper { display: grid; grid-template-columns: 300px 1fr 140px; gap: 24px; width: 100%; max-width: 1100px; margin: 0 auto; align-items: start; }
+.mines-sidebar { background: #1a1e2d; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.mines-mode-switch { display: flex; background: #141724; border-radius: 12px; padding: 4px; margin-bottom: 8px; }
+.mines-mode-switch button { flex: 1; padding: 10px; border: none; background: transparent; color: var(--text-muted); font-weight: 700; border-radius: 8px; cursor: pointer; }
 .mines-mode-switch button.active { background: #3b3e5b; color: #fff; }
-
 .mines-label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; }
-
-.mines-bet-box {
-  background: #141724; display: flex; align-items: center; border-radius: 12px; padding: 8px;
-}
+.mines-bet-box { background: #141724; display: flex; align-items: center; border-radius: 12px; padding: 8px; }
 .mines-bet-box input { flex: 1; background: transparent; border: none; color: #fff; font-size: 18px; font-weight: 800; text-align: center; outline: none; }
 .mines-bet-box .bet-btn { background: #2a2e45; border: none; color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; margin-left: 4px; cursor: pointer; }
-
 .mines-settings-row { display: flex; gap: 10px; }
 .mines-setting { flex: 1; }
-.mines-counter {
-  background: #141724; display: flex; align-items: center; justify-content: space-between;
-  border-radius: 12px; padding: 8px 12px;
-}
+.mines-counter { background: #141724; display: flex; align-items: center; justify-content: space-between; border-radius: 12px; padding: 8px 12px; }
 .mines-counter button { background: transparent; border: none; color: #fff; font-size: 20px; cursor: pointer; }
 .mines-counter span { font-size: 18px; font-weight: 800; }
-.mines-crystals-box {
-  background: #141724; border-radius: 12px; padding: 12px;
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  font-size: 18px; font-weight: 800;
-}
-
+.mines-crystals-box { background: #141724; border-radius: 12px; padding: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 18px; font-weight: 800; }
 .mines-quick-mines { display: flex; gap: 6px; margin-top: 8px; }
-.mines-quick-mines button {
-  flex: 1; padding: 8px; background: #23273a; border: none; color: var(--text-muted);
-  border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
-}
+.mines-quick-mines button { flex: 1; padding: 8px; background: #23273a; border: none; color: var(--text-muted); border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
 .mines-quick-mines button.active { background: #3b3e5b; color: #fff; }
-
-/* Поле по центру */
-.mines-board {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 12px;
-  background: transparent;
-}
-.mine-cell {
-  aspect-ratio: 1;
-  background: #24283b;
-  border-radius: 12px;
-  box-shadow: inset 0 -4px 0 rgba(0,0,0,0.2);
-  display: flex; justify-content: center; align-items: center;
-  font-size: 40px; cursor: pointer; transition: 0.1s;
-}
+.mines-board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; background: transparent; }
+.mine-cell { aspect-ratio: 1; background: #24283b; border-radius: 12px; box-shadow: inset 0 -4px 0 rgba(0,0,0,0.2); display: flex; justify-content: center; align-items: center; font-size: 40px; cursor: pointer; transition: 0.1s; }
 .mine-cell:hover { background: #2f344d; }
 .mine-cell.safe { background: #2a2e45; border: 2px solid var(--primary); box-shadow: none; }
 .mine-cell.boom { background: #ef4444; box-shadow: none; }
-
-/* Множители справа */
-.mines-multipliers {
-  display: flex; flex-direction: column; gap: 6px; max-height: 550px;
-  overflow-y: auto; padding-right: 4px;
-}
+.mines-multipliers { display: flex; flex-direction: column; gap: 6px; max-height: 550px; overflow-y: auto; padding-right: 4px; }
 .mines-multipliers::-webkit-scrollbar { width: 4px; }
 .mines-multipliers::-webkit-scrollbar-thumb { background: #3b3e5b; border-radius: 4px; }
-.mult-row {
-  background: #1a1e2d; padding: 10px 12px; border-radius: 8px;
-  display: flex; justify-content: space-between; align-items: center;
-  font-size: 13px; font-weight: 700; color: var(--text-muted);
-}
+.mult-row { background: #1a1e2d; padding: 10px 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; color: var(--text-muted); }
 .mult-row.active { background: #3b3e5b; color: #fff; border: 1px solid var(--primary); }
-
-/* Кнопка Начать игру снизу */
 .mines-start-btn { width: 100%; margin-top: 12px; background: var(--primary); color: #fff; border: none; padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 800; cursor: pointer; }
 
-/* Адаптив под мобилки */
-@media (max-width: 900px) {
-  .mines-wrapper {
-    grid-template-columns: 1fr; /* На мобилке ставим всё друг под другом */
-  }
-  .mines-multipliers {
-    flex-direction: row; max-height: none; overflow-x: auto; padding-bottom: 8px;
-  }
+/* Адаптив для мобилок */
+@media (max-width: 768px) {
+  .header-center { display: none; }
+  .btn-deposit { display: none; }
+  .profile-desktop-layout { grid-template-columns: 1fr; }
+  .mines-wrapper { grid-template-columns: 1fr; }
+  .mines-multipliers { flex-direction: row; max-height: none; overflow-x: auto; padding-bottom: 8px; }
   .mult-row { flex-shrink: 0; }
 }
 
