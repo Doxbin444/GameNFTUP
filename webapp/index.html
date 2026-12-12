@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NFTUP</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -16,7 +16,7 @@
     </div>
     <div class="header-right">
       <div class="balance-pill"><span class="star">★</span> <span id="balance">0</span></div>
-      <button class="btn-deposit">Пополнить</button>
+      <button class="btn-deposit" onclick="openWallet()">Пополнить</button>
       <img id="header-avatar" class="avatar" src="" onclick="openProfile()" style="cursor: pointer;">
     </div>
   </header>
@@ -30,23 +30,22 @@
   </nav>
 
   <main id="content">
+    <!-- Главная (Игры) -->
     <div id="tab-games" class="tab-content active">
       <div class="hero-banner">
         <div class="hero-text">
           <h1>Подарок</h1>
           <p>за пополнение</p>
-          <button class="btn-primary">Пополнить</button>
+          <button class="btn-primary" onclick="openWallet()">Пополнить</button>
         </div>
         <div class="hero-image">🎁</div>
       </div>
-
       <div class="stats-row">
-        <div class="stat-card">До 9%<br><span>Кэшбек по пятницам</span></div>
+        <div class="stat-card">До 9%<br><span>Кэшбек</span></div>
         <div class="stat-card">До 1300★<br><span>за друга</span></div>
         <div class="stat-card">До 50%<br><span>Рейбек в VIP</span></div>
         <div class="stat-card">Честная<br><span>игра</span></div>
       </div>
-
       <h2 class="section-title">Игры</h2>
       <div class="games-grid" id="games-grid"></div>
     </div>
@@ -57,31 +56,154 @@
     <div id="tab-vip" class="tab-content"><h2 class="section-title">VIP-Клуб</h2><div class="empty-state">Скоро...</div></div>
   </main>
 
-  <!-- Экран профиля -->
-  <div id="profile-screen" class="screen">
+  <!-- ЭКРАН: ПРОФИЛЬ (2 фотка) -->
+  <div id="screen-profile" class="screen">
     <div class="game-header">
-      <button class="back-btn" onclick="closeProfile()">←</button>
+      <button class="back-btn" onclick="closeScreen('screen-profile')">←</button>
       <h2>Профиль</h2>
     </div>
-    <div style="padding: 16px; text-align: center;">
-      <img id="profile-avatar" class="avatar" style="width: 80px; height: 80px; margin: 0 auto 16px; border-radius: 50%;" src="">
-      <h2 id="profile-name" style="margin-bottom: 4px;">Пользователь</h2>
-      <p id="profile-id" style="color: var(--text-muted); font-size: 14px; margin-bottom: 24px;">ID: 0</p>
-      <div class="stat-card" style="text-align: left; margin-bottom: 12px;">
-        <span>Баланс:</span>
-        <div style="font-size: 24px; color: var(--gold); margin-top: 8px;" id="profile-balance">0 ★</div>
+    <div class="profile-layout">
+      <div class="profile-card">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom: 20px;">
+          <img id="profile-avatar" class="avatar" style="width: 64px; height: 64px;" src="">
+          <div>
+            <h2 id="profile-name" style="margin-bottom: 2px;">Игрок</h2>
+            <p id="profile-username" style="color: var(--text-muted); font-size: 13px;">@username</p>
+            <p id="profile-id" style="color: var(--text-muted); font-size: 12px;">ID: 0</p>
+          </div>
+        </div>
+        <div class="balance-block">
+          <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 4px;">Баланс</p>
+          <div style="font-size: 32px; font-weight: 800; color: var(--text);"><span id="profile-balance" style="color: var(--gold);">0</span> ★</div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:20px;">
+          <button class="btn-primary" style="flex:1;" onclick="openWallet()">Пополнить</button>
+          <button class="btn-secondary" style="flex:1;">Вывести</button>
+        </div>
+        <div style="margin-top: 20px; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 12px; font-size: 13px; display:flex; justify-content:space-between;">
+          <span>🥉 Новичок &rarr; Iron</span>
+          <span style="color:var(--text-muted)">еще 90 603 ★</span>
+        </div>
       </div>
-      <div class="stat-card" style="text-align: left;">
-        <span>Статус:</span>
-        <div style="font-size: 16px; margin-top: 8px;">🥉 Новичок</div>
+
+      <div class="profile-card">
+        <div style="display:flex; justify-content:space-between; margin-bottom:16px;">
+          <h3>Моя статистика</h3>
+          <span style="color:var(--text-muted); font-size:12px;">за 30 дней</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box"><span>Оборот</span><strong>410 ★</strong></div>
+          <div class="stat-box"><span>Игр сыграно</span><strong>52</strong></div>
+          <div class="stat-box"><span>Выигрышей</span><strong>30</strong></div>
+          <div class="stat-box"><span>Любимая игра</span><strong>🎰 Слоты</strong></div>
+        </div>
+      </div>
+
+      <div class="profile-card" style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h3 style="margin-bottom:4px;">👥 Друзья</h3>
+          <p style="color:var(--text-muted); font-size:13px;">1 друг</p>
+        </div>
+        <button class="btn-primary" onclick="openFriends()">Пригласить</button>
+      </div>
+
+      <div class="profile-card">
+        <div style="display:flex; justify-content:space-between; margin-bottom:16px;">
+          <h3>Инвентарь</h3>
+          <span style="color:var(--primary); font-size:12px; cursor:pointer;">Все ></span>
+        </div>
+        <div style="display:flex; gap:12px;">
+          <div class="inv-item">🍜<br><span style="font-size:10px; font-weight:800;">425 ★</span></div>
+          <div class="inv-item">🔫<br><span style="font-size:10px; font-weight:800;">413 ★</span></div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Экран игры -->
-  <div id="game-screen" class="screen">
+  <!-- ЭКРАН: ДРУЗЬЯ (3 фотка) -->
+  <div id="screen-friends" class="screen">
     <div class="game-header">
-      <button class="back-btn" onclick="closeGame()">←</button>
+      <button class="back-btn" onclick="closeScreen('screen-friends')">←</button>
+      <h2>Друзья</h2>
+    </div>
+    <div class="profile-layout">
+      <div class="profile-card">
+        <h3 style="margin-bottom: 16px;">Приглашай и получай до 1300 ★</h3>
+        <div style="background: rgba(0,0,0,0.2); border-radius:12px; padding:16px; margin-bottom:16px;">
+          <p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">Моя ссылка</p>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="ref-link" readonly style="flex:1; background:var(--bg); border:none; color:#fff; padding:10px; border-radius:8px; font-size:12px;">
+            <button class="btn-primary" onclick="copyRef()">Копировать</button>
+          </div>
+        </div>
+        <button class="btn-primary" style="width:100%; padding:16px; font-size:16px;">✈️ Пригласить</button>
+      </div>
+      
+      <div class="profile-card">
+        <h3 style="margin-bottom: 16px;">Ваши друзья</h3>
+        <div style="display:flex; gap:8px; margin-bottom:16px;">
+          <button class="btn-primary" style="flex:1; padding:8px; font-size:12px;">Все 1</button>
+          <button class="btn-secondary" style="flex:1; padding:8px; font-size:12px;">2 этап 0</button>
+          <button class="btn-secondary" style="flex:1; padding:8px; font-size:12px;">Ждём 1</button>
+        </div>
+        <div class="friend-item">
+          <div class="friend-avatar">A</div>
+          <div>
+            <p style="font-weight:700;">anemil</p>
+            <p style="color:var(--text-muted); font-size:11px;">с 6 дек.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН: КОШЕЛЕК (4 фотка) -->
+  <div id="screen-wallet" class="screen">
+    <div class="game-header">
+      <button class="back-btn" onclick="closeScreen('screen-wallet')">←</button>
+      <h2>Кошелек</h2>
+    </div>
+    <div class="profile-layout">
+      <div class="wallet-tabs">
+        <button class="active">Пополнить</button>
+        <button>Вывести</button>
+        <button>История</button>
+      </div>
+
+      <div class="pay-methods">
+        <div class="pay-card">💎<br><span>GRAM</span></div>
+        <div class="pay-card">⭐<br><span>Stars</span></div>
+        <div class="pay-card">🎁<br><span>Подарком</span></div>
+      </div>
+
+      <h3 style="margin: 20px 0 10px; font-size:16px;">Пополнить через сайт</h3>
+      <div class="payment-buttons">
+        <button class="pay-btn"><span style="color:#21A038;">Сбер</span> от 300 ₽</button>
+        <button class="pay-btn"><span style="color:#EF3124;">Альфа</span> от 300 ₽</button>
+        <button class="pay-btn"><span style="color:#FFDD2D;">Т-Банк</span> от 300 ₽</button>
+        <button class="pay-btn"><span style="color:#0084FF;">ВТБ</span> от 500 ₽</button>
+      </div>
+
+      <h3 style="margin: 20px 0 10px; font-size:16px;">Бонусы за пополнение</h3>
+      <div style="display:flex; gap:12px; overflow-x:auto; padding-bottom:10px;">
+        <div class="bonus-card">
+          <div style="font-size:40px;">💎</div>
+          <p style="font-size:12px; margin-top:8px;">Пополните от 95 ★</p>
+          <button class="btn-primary" style="width:100%; margin-top:8px; font-size:12px;">Пополнить</button>
+        </div>
+        <div class="bonus-card">
+          <div style="font-size:40px;">🎁</div>
+          <p style="font-size:12px; margin-top:8px;">Пополните от 190 ★</p>
+          <button class="btn-primary" style="width:100%; margin-top:8px; font-size:12px;">Пополнить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН: ИГРА -->
+  <div id="screen-game" class="screen">
+    <div class="game-header">
+      <button class="back-btn" onclick="closeScreen('screen-game')">←</button>
       <h2 id="game-title"></h2>
     </div>
     <div id="game-body"></div>
@@ -89,6 +211,6 @@
 
   <div id="toast" class="toast"></div>
   <script src="games.js"></script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
