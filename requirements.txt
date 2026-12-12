@@ -1,4 +1,5 @@
 aiogram
 aiosqlite
-SQLAlchemy
+SQLAlchemy[asyncio]
 aiohttp
+greenlet
