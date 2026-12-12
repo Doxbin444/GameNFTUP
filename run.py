@@ -439,15 +439,21 @@ async def start_api():
     app.router.add_post("/api/admin/give", api_admin_give)
     app.router.add_post("/api/admin/log", api_admin_log)
     app.router.add_post("/api/admin/find", api_admin_find)
-    app.router.add_get("/", lambda r: web.FileResponse("webapp/index.html"))
+
+    # Принудительная отдача index.html при заходе на корень
+    async def index_handler(request):
+        return web.FileResponse("webapp/index.html")
+
+    app.router.add_get("/", index_handler)
     app.router.add_static("/", "webapp")
+
     runner = web.AppRunner(app)
     await runner.setup()
+    
     port = int(os.getenv("PORT", 8080))
     site = web.TCPSite(runner, "0.0.0.0", port)
     await site.start()
     print(f"API on :{port}")
-
 async def main():
     logging.basicConfig(level=logging.INFO)
     await init_db()
