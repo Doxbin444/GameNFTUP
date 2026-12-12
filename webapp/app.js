@@ -158,3 +158,28 @@ window.onload = async () => {
   const me = await api("/me", {});
   if (me.is_admin) IS_ADMIN = true;
 };
+// Профиль
+window.openProfile = async function() {
+  // Открываем экран
+  document.getElementById("profile-screen").classList.add("active");
+  
+  // Получаем данные пользователя
+  const me = await api("/me", {});
+  const res = await api("/balance", {});
+  
+  if (me.id) {
+    document.getElementById("profile-id").textContent = "ID: " + me.id;
+    // Берем имя из Telegram WebApp
+    if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+      document.getElementById("profile-name").textContent = tg.initDataUnsafe.user.first_name;
+    }
+  }
+  
+  if (res.balance !== undefined) {
+    document.getElementById("profile-balance").textContent = res.balance + " ★";
+  }
+};
+
+window.closeProfile = function() {
+  document.getElementById("profile-screen").classList.remove("active");
+};
