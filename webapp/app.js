@@ -1,10 +1,5 @@
 const tg = window.Telegram.WebApp;
 tg.ready(); 
-
-// ВКЛЮЧАЕМ ПОЛНОЭКРАННЫЙ РЕЖИМ
-if (tg.requestFullscreen) {
-  tg.requestFullscreen().catch(() => {});
-}
 tg.expand(); 
 
 const API = location.origin + "/api";
@@ -65,7 +60,6 @@ function renderGames() {
   `).join('');
 }
 
-// ИГРОВЫЕ РЕНДЕРЕРЫ
 const Renderers = {
   slots: () => `
     <div class="reels" id="reels">
@@ -91,8 +85,8 @@ const Renderers = {
     <div class="mines-wrapper">
       <div class="mines-sidebar">
         <div class="mines-mode-switch">
-          <button class="active" id="m-mode-manual">Ручная</button>
-          <button id="m-mode-auto">Авто</button>
+          <button class="active">Ручная</button>
+          <button>Авто</button>
         </div>
         <div>
           <div class="mines-label">Сумма ставки</div>
@@ -190,15 +184,16 @@ window.setMines = function(val) {
   currentMines = val;
   document.getElementById('m-mines-val').textContent = val;
   document.getElementById('m-crystals-val').textContent = 25 - val;
-  
   document.querySelectorAll('.mines-quick-mines button').forEach(b => b.classList.remove('active'));
   const btn = document.getElementById('qm-' + val);
   if (btn) btn.classList.add('active');
-  
   updateMinesMultipliers();
 };
 
 function updateMinesMultipliers() {
+  const container = document.getElementById('m-multipliers');
+  if (!container) return;
+
   const safe = 25 - currentMines;
   let mults = [];
   let current = 1.0;
@@ -208,8 +203,6 @@ function updateMinesMultipliers() {
     mults.push({ steps: i, mult: (current * 0.97).toFixed(2) });
   }
   
-  const container = document.getElementById('m-multipliers');
-  if(!container) return;
   container.innerHTML = mults.reverse().map(m => `
     <div class="mult-row ${m.steps === minesState.opened.length ? 'active' : ''}">
       <span>${m.steps} шаг</span>
