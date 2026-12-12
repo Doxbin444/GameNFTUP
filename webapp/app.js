@@ -1,5 +1,15 @@
 const tg = window.Telegram.WebApp;
-tg.ready(); tg.expand();
+tg.ready(); 
+
+// ВКЛЮЧАЕМ ПОЛНОЭКРАННЫЙ РЕЖИМ (как в RubUp)
+if (tg.requestFullscreen) {
+  tg.requestFullscreen();
+} else {
+  tg.expand(); // Для старых версий
+}
+
+// Блокируем свайп закрытия (опционально, если нужно)
+if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
 
 const API = location.origin + "/api";
 const DEFAULT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E";
@@ -28,12 +38,10 @@ function showToast(text) {
   window.__toastT = setTimeout(() => t.classList.remove("show"), 2500);
 }
 
-// Управление выпадающим меню
 window.toggleDropdown = function() {
   const d = document.getElementById("profile-dropdown");
   d.classList.toggle("active");
 };
-// Закрыть меню при клике вне его
 document.addEventListener('click', function(event) {
   const d = document.getElementById("profile-dropdown");
   if (d && d.classList.contains("active") && !event.target.closest('.avatar-container')) {
@@ -50,14 +58,6 @@ async function refreshBalance() {
   }
 }
 
-// Навигация
-document.querySelectorAll('.header-center .nav-btn').forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll('.header-center .nav-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-  };
-});
-
 function renderGames() {
   const grid = document.getElementById("games-grid");
   if (!grid) return;
@@ -69,6 +69,7 @@ function renderGames() {
   `).join('');
 }
 
+// ИГРОВЫЕ РЕНДЕРЕРЫ
 const Renderers = {
   slots: () => `
     <div class="reels" id="reels">
@@ -89,7 +90,65 @@ const Renderers = {
     <div class="bet-controls">
       <div class="bet-row"><button class="chip active" data-bet="50">50 ★</button></div>
       <button class="play-btn" onclick="playGame('coin', document.querySelector('#game-body .chip.active').dataset.bet)">Крутить</button>
-    </div><div id="result"></div>`
+    </div><div id="result"></div>`,
+  mines: () => `
+    <div class="mines-container">
+      <div class="mines-sidebar">
+        <div class="mines-control-row">
+          <button class="mines-btn active">Ручная</button>
+          <button class="mines-btn">Авто</button>
+        </div>
+        
+        <div>
+          <p style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Сумма ставки</p>
+          <div class="mines-input-group">
+            <span style="padding:0 10px;">★</span>
+            <input type="number" id="m-bet" value="10" min="10">
+            <button onclick="document.getElementById('m-bet').value = Math.floor(document.getElementById('m-bet').value/2)">½</button>
+            <button onclick="document.getElementById('m-bet').value *= 2">2x</button>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px;">
+          <div style="flex:1;">
+            <p style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Мины</p>
+            <div class="mines-input-group">
+              <button onclick="changeMines(-1)">-</button>
+              <input type="number" id="m-mines" value="3" min="1" max="24" readonly>
+              <button onclick="changeMines(1)">+</button>
+            </div>
+          </div>
+          <div style="flex:1;">
+            <p style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">Кристаллы</p>
+            <div class="mines-input-group" style="background:transparent; padding:0;">
+              <div style="background:#1f2333; width:100%; padding:12px; border-radius:12px; text-align:center; font-weight:800; font-size:18px;">
+                💎 <span id="m-crystals">22</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mines-quick-btns">
+          <button onclick="setMines(1)">1</button>
+          <button onclick="setMines(3)">3</button>
+          <button onclick="setMines(5)">5</button>
+          <button onclick="setMines(10)">10</button>
+          <button onclick="setMines(24)">24</button>
+        </div>
+
+        <button class="play-btn" id="m-action-btn" style="margin-top:10px;" onclick="minesStart()">Начать игру</button>
+        
+        <div class="mines-multipliers" id="m-multipliers"></div>
+      </div>
+
+      <div class="mines-main">
+        <div class="mines-grid" id="m-grid">
+          ${Array(25).fill(0).map((_, i) => `<div class="mine-cell" id="cell-${i}" onclick="minesOpen(${i})"></div>`).join('')}
+        </div>
+        <div id="m-result" class="result-banner" style="display:none;"></div>
+      </div>
+    </div>
+  `
 };
 
 window.openGame = function(id, title) {
@@ -97,12 +156,17 @@ window.openGame = function(id, title) {
   const body = document.getElementById("game-body");
   if (Renderers[id]) {
     body.innerHTML = Renderers[id]();
-    document.querySelectorAll('#game-body .chip').forEach(c => {
-      c.onclick = () => {
-        document.querySelectorAll('#game-body .chip').forEach(x => x.classList.remove('active'));
-        c.classList.add('active');
-      };
-    });
+    if (id === 'slots' || id === 'dice' || id === 'coin') {
+      document.querySelectorAll('#game-body .chip').forEach(c => {
+        c.onclick = () => {
+          document.querySelectorAll('#game-body .chip').forEach(x => x.classList.remove('active'));
+          c.classList.add('active');
+        };
+      });
+    }
+    if (id === 'mines') {
+      setTimeout(updateMinesMultipliers, 50);
+    }
   } else { body.innerHTML = "<div class='empty-state'>В разработке...</div>"; }
   document.getElementById("screen-game").classList.add("active");
 };
@@ -127,6 +191,121 @@ window.playGame = async function(game, bet) {
   refreshBalance();
 };
 
+// MINES LOGIC
+let minesState = { id: null, active: false, mines: 3, opened: [] };
+
+window.changeMines = function(delta) {
+  const inp = document.getElementById('m-mines');
+  let val = parseInt(inp.value) + delta;
+  if (val < 1) val = 1;
+  if (val > 24) val = 24;
+  inp.value = val;
+  document.getElementById('m-crystals').textContent = 25 - val;
+  updateMinesMultipliers();
+};
+
+window.setMines = function(val) {
+  document.getElementById('m-mines').value = val;
+  document.getElementById('m-crystals').textContent = 25 - val;
+  updateMinesMultipliers();
+};
+
+function updateMinesMultipliers() {
+  const mines = parseInt(document.getElementById('m-mines').value);
+  const safe = 25 - mines;
+  let mults = [];
+  let current = 1.0;
+  for(let i=1; i<=safe; i++) {
+    current *= (25 - (i-1)) / (safe - (i-1));
+    mults.push({ steps: i, mult: (current * 0.97).toFixed(2) });
+  }
+  
+  const container = document.getElementById('m-multipliers');
+  container.innerHTML = mults.reverse().map(m => `
+    <div class="mult-row ${m.steps === minesState.opened.length ? 'active' : ''}">
+      <span>Шаг ${m.steps}</span>
+      <span>x${m.mult}</span>
+    </div>
+  `).join('');
+}
+
+window.minesStart = async function() {
+  const bet = parseInt(document.getElementById('m-bet').value);
+  const mines = parseInt(document.getElementById('m-mines').value);
+  
+  const res = await api("/mines", { action: "start", bet, mines });
+  if (res.error) return showToast("Ошибка: " + res.error);
+  
+  minesState.id = res.id;
+  minesState.active = true;
+  minesState.mines = mines;
+  minesState.opened = [];
+  
+  document.querySelectorAll('.mine-cell').forEach(c => {
+    c.className = 'mine-cell';
+    c.textContent = '';
+  });
+  document.getElementById('m-result').style.display = 'none';
+  document.getElementById('m-action-btn').textContent = 'Забрать';
+  document.getElementById('m-action-btn').onclick = minesCashout;
+  document.getElementById('m-action-btn').style.background = '#22c55e';
+  
+  refreshBalance();
+};
+
+window.minesOpen = async function(cellIdx) {
+  if (!minesState.active) return;
+  if (minesState.opened.includes(cellIdx)) return;
+  
+  const res = await api("/mines", { action: "open", id: minesState.id, cell: cellIdx });
+  
+  if (res.boom) {
+    document.getElementById('cell-' + cellIdx).classList.add('boom');
+    document.getElementById('cell-' + cellIdx).textContent = '💣';
+    minesState.active = false;
+    
+    res.field.forEach(m => {
+      const el = document.getElementById('cell-' + m);
+      el.classList.add('boom');
+      el.textContent = '💣';
+    });
+    
+    document.getElementById('m-result').style.display = 'block';
+    document.getElementById('m-result').className = 'result-banner lose';
+    document.getElementById('m-result').textContent = 'Вы взорвались!';
+    
+    document.getElementById('m-action-btn').textContent = 'Начать игру';
+    document.getElementById('m-action-btn').onclick = minesStart;
+    document.getElementById('m-action-btn').style.background = 'var(--primary)';
+    refreshBalance();
+    return;
+  }
+  
+  minesState.opened = res.opened;
+  document.getElementById('cell-' + cellIdx).classList.add('safe');
+  document.getElementById('cell-' + cellIdx).textContent = '💎';
+  updateMinesMultipliers();
+};
+
+window.minesCashout = async function() {
+  if (!minesState.active || minesState.opened.length === 0) return;
+  
+  const res = await api("/mines", { action: "cashout", id: minesState.id });
+  if (res.error) return showToast(res.error);
+  
+  minesState.active = false;
+  document.getElementById('m-result').style.display = 'block';
+  document.getElementById('m-result').className = 'result-banner win';
+  document.getElementById('m-result').textContent = `Выигрыш: +${res.payout} ★ (x${res.mult})`;
+  
+  document.getElementById('m-action-btn').textContent = 'Начать игру';
+  document.getElementById('m-action-btn').onclick = minesStart;
+  document.getElementById('m-action-btn').style.background = 'var(--primary)';
+  
+  refreshBalance();
+};
+
+// SCREENS
 window.openProfile = async function() { 
   document.getElementById("profile-dropdown").classList.remove("active");
   document.getElementById("screen-profile").classList.add("active"); 
@@ -184,8 +363,6 @@ window.copyRef = function() {
 window.onload = async () => {
   renderGames();
   refreshBalance();
-  
-  const me = await api("/me", {});
   
   if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
     const u = tg.initDataUnsafe.user;
