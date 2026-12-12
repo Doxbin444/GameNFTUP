@@ -170,9 +170,10 @@ window.openProfile = async function() {
   if (me.id) {
     document.getElementById("profile-id").textContent = "ID: " + me.id;
     // Берем имя из Telegram WebApp
-    if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-      document.getElementById("profile-name").textContent = tg.initDataUnsafe.user.first_name;
-    }
+          if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        document.getElementById("profile-name").textContent = tg.initDataUnsafe.user.first_name;
+        // ВСТАВИТЬ ВОТ ЭТУ СТРОКУ:
+        document.getElementById("profile-avatar").src = tg.initDataUnsafe.user.photo_url || "https://via.placeholder.com/80";
   }
   
   if (res.balance !== undefined) {
