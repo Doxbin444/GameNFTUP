@@ -166,4 +166,33 @@ window.openFriends = async function() {
         ${f.username ? `<p style="color:var(--text-muted); font-size:12px;">@${f.username}</p>` : ''}
       </div>
     </div>
-  `).join('') : '<div style="color:var(--text-muted); font-size:
+  `).join('') : '<div style="color:var(--text-muted); font-size:12px;">Нет друзей</div>';
+};
+
+window.openWallet = function() { 
+  document.getElementById("profile-dropdown").classList.remove("active");
+  document.getElementById("screen-wallet").classList.add("active"); 
+};
+window.closeScreen = function(id) { document.getElementById(id).classList.remove("active"); refreshBalance(); };
+
+window.copyRef = function() {
+  const link = document.getElementById("ref-link");
+  link.select(); document.execCommand("copy");
+  showToast("Ссылка скопирована!");
+};
+
+window.onload = async () => {
+  renderGames();
+  refreshBalance();
+  
+  const me = await api("/me", {});
+  
+  if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+    const u = tg.initDataUnsafe.user;
+    const photo = u.photo_url || DEFAULT_AVATAR;
+    document.getElementById("header-avatar").src = photo;
+    document.getElementById("dropdown-avatar").src = photo;
+    document.getElementById("dropdown-name").textContent = u.first_name;
+    document.getElementById("ref-link").value = `https://t.me/NFTUPGame_bot?start=ref_${u.id}`;
+  }
+};
