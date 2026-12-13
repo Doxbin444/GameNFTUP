@@ -1,7 +1,6 @@
 import datetime
 import random
 import os
-import sqlite3
 from string import digits
 
 from aiogram.fsm.context import FSMContext
@@ -20,40 +19,6 @@ import pytz
 from middleware import *
 
 admin.message.filter(IsAdmin())
-
-# --- Инициализация БД до запуска бота ---
-def init_db():
-    db_path = os.path.join(os.getenv('DATA_DIR', '/app/data'), 'database.db')
-    
-    # Проверяем, существует ли файл и есть ли в нем таблица settings
-    is_ok = False
-    if os.path.exists(db_path):
-        try:
-            conn = sqlite3.connect(db_path)
-            cur = conn.cursor()
-            cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='settings'")
-            if cur.fetchone():
-                is_ok = True
-            conn.close()
-        except Exception:
-            pass
-
-    # Если файла нет или он битый (нет таблиц) — пересоздаем
-    if not is_ok:
-        if os.path.exists(db_path):
-            try:
-                os.remove(db_path)
-            except Exception:
-                pass
-        db.db_start()
-        db.db_settings()
-        db.db_stats()
-        db.db_urls()
-        print("База данных успешно инициализирована!")
-
-# Вызываем функцию инициализации при импорте модуля
-init_db()
-
 
 @dp.message(CommandStart())
 async def cmd_start(message: Message, state: FSMContext):
@@ -194,7 +159,7 @@ async def stats_adm(callback: CallbackQuery):
 
 @admin.callback_query(F.data == 'send_db')
 async def add_card(callback: CallbackQuery):
-    document = FSInputFile(os.path.join(os.getenv('DATA_DIR', '/app/data'), 'database.db'))
+    document = FSInputFile('/tmp/database.db')
     await bot.send_document(chat_id=callback.from_user.id, document=document)
     await callback.answer()
 
@@ -805,14 +770,6 @@ async def start_game_post_func(message: Message):
 
 
 async def main():
-    # Удаляем старую пустую БД, если она есть, чтобы создать заново
-    db_path = os.path.join(os.getenv('DATA_DIR', '/app/data'), 'database.db')
-    if os.path.exists(db_path):
-        try:
-            os.remove(db_path)
-        except Exception:
-            pass
-
     # Создаем заново
     db.db_start()
     db.db_settings()
