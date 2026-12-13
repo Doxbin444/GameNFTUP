@@ -1,6 +1,6 @@
-# loader.py
 import asyncio
 import logging
+import os
 import colorama
 import aiohttp
 from aiogram import Bot, Dispatcher, Router
@@ -20,7 +20,7 @@ colorama.init()
 
 bot = Bot(token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher()
-db = DataBase('database.db')
+db = DataBase(os.path.join(os.getenv('DATA_DIR', '/app/data'), 'database.db'))
 scheduler = AsyncIOScheduler()
 admin = Router()
 lock = asyncio.Lock()
