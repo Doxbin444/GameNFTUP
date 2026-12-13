@@ -1,4 +1,3 @@
-# main.py
 import datetime
 import random
 from string import digits
@@ -24,11 +23,6 @@ admin.message.filter(IsAdmin())
 
 @dp.message(CommandStart())
 async def cmd_start(message: Message, state: FSMContext):
-    db.db_start()
-    db.db_settings()
-    db.db_stats()
-    db.db_urls()
-
     word = random.choice(list(captcha_dict))
     if not db.user_exists(message.from_user.id):
         start_cmd = message.text
@@ -166,7 +160,7 @@ async def stats_adm(callback: CallbackQuery):
 
 @admin.callback_query(F.data == 'send_db')
 async def add_card(callback: CallbackQuery):
-    document = FSInputFile('database.db')
+    document = FSInputFile(os.path.join(os.getenv('DATA_DIR', '/app/data'), 'database.db'))
     await bot.send_document(chat_id=callback.from_user.id, document=document)
     await callback.answer()
 
@@ -777,6 +771,12 @@ async def start_game_post_func(message: Message):
 
 
 async def main():
+    # Инициализация БД при каждом старте контейнера
+    db.db_start()
+    db.db_settings()
+    db.db_stats()
+    db.db_urls()
+
     await bot.delete_webhook(drop_pending_updates=True)
     await set_default_commands()
     dp.update.outer_middleware(LoggingUsers())
