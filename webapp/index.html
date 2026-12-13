@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>NFTUP</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=21">
 <style>
   html, body { width: 100vw; height: 100vh; margin: 0; padding: 0; overflow: hidden; background: #0f111a; }
   #app-wrapper { width: 100%; height: 100%; display: flex; flex-direction: column; }
@@ -17,12 +17,10 @@
   <header>
     <div class="header-left">
       <div class="logo">NFTUP</div>
-      <div class="online-badge"><span class="dot"></span> 1 758</div>
     </div>
     <div class="header-center">
       <button class="nav-btn active">🎮 Игры</button>
-      <button class="nav-btn">🎁 Кейсы <span class="badge-free">Бесплатно</span></button>
-      <button class="nav-btn">📋 Задания</button>
+      <button class="nav-btn" id="admin-tab" style="display:none; color: var(--gold);" onclick="openAdmin()">⚙️ Админка</button>
     </div>
     <div class="header-right">
       <div class="balance-pill"><span class="star">★</span> <span id="balance">0</span></div>
@@ -39,7 +37,6 @@
           </div>
           <div class="dropdown-menu">
             <div onclick="openProfile()">👤 Профиль</div>
-            <div onclick="openFriends()">👥 Друзья</div>
             <div onclick="openWallet()">👛 Кошелек</div>
             <div onclick="tg.close()">🚪 Выйти</div>
           </div>
@@ -63,110 +60,70 @@
     </div>
   </main>
 
-  <!-- Профиль -->
-  <div id="screen-profile" class="screen">
+  <div id="screen-admin" class="screen">
     <div class="game-header">
-      <button class="back-btn" onclick="closeScreen('screen-profile')">←</button>
-      <h2>Профиль</h2>
+      <button class="back-btn" onclick="closeScreen('screen-admin')">←</button>
+      <h2>Админ-панель</h2>
     </div>
-    <div class="profile-desktop-layout">
-      <div class="col-left">
-        <div class="profile-card user-card">
-          <div style="display:flex; align-items:center; gap:16px; margin-bottom: 20px;">
-            <img id="profile-avatar" class="avatar" style="width: 72px; height: 72px;" src="">
-            <div>
-              <h2 id="profile-name" style="margin-bottom: 4px; font-size:22px;">Игрок</h2>
-              <p id="profile-username" style="color: var(--text-muted); font-size: 14px;">@username</p>
-            </div>
-          </div>
-          <div style="margin-bottom: 20px;">
-            <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 6px;">Баланс</p>
-            <div style="font-size: 36px; font-weight: 800; color: var(--text);"><span id="profile-balance" style="color: var(--gold);">0</span> ★</div>
-          </div>
-          <div style="display:flex; gap:12px;">
-            <button class="btn-primary" style="flex:1; padding:12px;" onclick="openWallet()">Пополнить</button>
-            <button class="btn-secondary" style="flex:1; padding:12px;">Вывести</button>
-          </div>
-        </div>
-        <div class="profile-card">
-          <h3 style="margin-bottom: 16px; display:flex; align-items:center; gap:8px;">👑 Инвентарь</h3>
-          <div id="inventory-grid" style="display:flex; gap:12px;"></div>
-        </div>
+    <div class="profile-layout" style="max-width: 600px; margin: 0 auto;">
+      <div class="profile-card">
+        <h3 style="margin-bottom: 16px;">Выдать звезды</h3>
+        <input type="number" id="adm-target" placeholder="ID игрока" style="width:100%; padding:12px; border-radius:8px; border:none; background:#141724; color:#fff; margin-bottom:10px;">
+        <input type="number" id="adm-amount" placeholder="Сумма (★)" style="width:100%; padding:12px; border-radius:8px; border:none; background:#141724; color:#fff; margin-bottom:15px;">
+        <button class="btn-primary" style="width:100%; margin-bottom:10px;" onclick="adminGive()">Выдать</button>
       </div>
-
-      <div class="col-right">
-        <div class="profile-card">
-          <h2 style="font-size:20px; margin-bottom:20px;">Моя статистика</h2>
-          <div class="stats-grid">
-            <div class="stat-box"><span>Оборот</span><strong id="stat-turnover">0 ★</strong></div>
-            <div class="stat-box"><span>Игр сыграно</span><strong id="stat-games">0</strong></div>
-            <div class="stat-box"><span>Выигрышей</span><strong id="stat-wins">0</strong></div>
-            <div class="stat-box"><span>Любимая игра</span><strong id="stat-favorite">Нет</strong></div>
-          </div>
-        </div>
-        <div class="profile-card" style="display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <h3 style="margin-bottom:4px; display:flex; align-items:center; gap:8px;">👥 Друзья</h3>
-            <p style="color:var(--text-muted); font-size:13px;"><span id="profile-friends-count">0</span> друзей</p>
-          </div>
-          <button class="btn-primary" onclick="openFriends()">Пригласить</button>
+      <div class="profile-card">
+        <h3 style="margin-bottom: 16px;">Бан / Разбан</h3>
+        <input type="number" id="adm-ban-id" placeholder="ID игрока" style="width:100%; padding:12px; border-radius:8px; border:none; background:#141724; color:#fff; margin-bottom:10px;">
+        <div style="display:flex; gap:10px;">
+          <button class="btn-primary" style="flex:1; background:#ef4444;" onclick="adminBan(true)">Забанить</button>
+          <button class="btn-primary" style="flex:1; background:#22c55e;" onclick="adminBan(false)">Разбанить</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Друзья -->
-  <div id="screen-friends" class="screen">
-    <div class="game-header">
-      <button class="back-btn" onclick="closeScreen('screen-friends')">←</button>
-      <h2>Друзья</h2>
-    </div>
-    <div class="profile-layout" style="max-width: 800px; margin: 0 auto;">
-      <div class="profile-card">
-        <h3>Моя ссылка</h3>
-        <div style="display:flex; gap:8px; margin-top:12px;">
-          <input type="text" id="ref-link" readonly style="flex:1; background:rgba(0,0,0,0.2); border:none; color:#fff; padding:10px; border-radius:8px; font-size:12px;">
-          <button class="btn-primary" onclick="copyRef()">Копировать</button>
-        </div>
-      </div>
-      <div class="profile-card">
-        <h3 style="margin-bottom: 16px;">Ваши друзья</h3>
-        <div id="friends-list" style="display:flex; flex-direction:column; gap:8px;"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Кошелек -->
   <div id="screen-wallet" class="screen">
     <div class="game-header">
       <button class="back-btn" onclick="closeScreen('screen-wallet')">←</button>
       <h2>Кошелек</h2>
     </div>
     <div class="profile-layout" style="max-width: 800px; margin: 0 auto;">
-      <div class="wallet-tabs">
-        <button class="active">Пополнить</button>
-        <button>Вывести</button>
-      </div>
-      <div class="pay-methods">
-        <div class="pay-card">💎<br><span>GRAM</span></div>
-        <div class="pay-card">⭐<br><span>Stars</span></div>
-        <div class="pay-card">🎁<br><span>Подарком</span></div>
+      <div class="profile-card" style="text-align:center;">
+        <h3 style="margin-bottom:16px;">Пополнение через Gram (TON)</h3>
+        <p style="font-size:14px; color:var(--text-muted); margin-bottom:20px;">
+          Переведите TON на кошелек ниже, затем напишите админу @твой_ник для зачисления звезд.
+        </p>
+        <div style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 12px; word-break: break-all; font-family: monospace; font-size: 14px; border: 1px solid var(--primary); margin-bottom: 20px;">
+          UQAq-niRI3zGLutC51He1uhtxBHuwwqR5MMxn5H3k8gX6nA5
+        </div>
+        <button class="btn-primary" style="width: 100%;" onclick="window.open('ton://transfer/UQAq-niRI3zGLutC51He1uhtxBHuwwqR5MMxn5H3k8gX6nA5')">Открыть кошелек TON</button>
       </div>
     </div>
   </div>
 
-  <!-- Игра -->
-  <div id="screen-game" class="screen">
-    <div class="game-header">
-      <button class="back-btn" onclick="closeScreen('screen-game')">←</button>
-      <h2 id="game-title"></h2>
+  <div id="screen-profile" class="screen">
+    <div class="game-header"><button class="back-btn" onclick="closeScreen('screen-profile')">←</button><h2>Профиль</h2></div>
+    <div class="profile-layout">
+        <div class="profile-card">
+          <div style="display:flex; align-items:center; gap:16px;">
+            <img id="profile-avatar" class="avatar" style="width: 72px; height: 72px;" src="">
+            <div>
+              <h2 id="profile-name" style="font-size:22px;">Игрок</h2>
+            </div>
+          </div>
+        </div>
     </div>
+  </div>
+
+  <div id="screen-game" class="screen">
+    <div class="game-header"><button class="back-btn" onclick="closeScreen('screen-game')">←</button><h2 id="game-title"></h2></div>
     <div id="game-body" style="flex:1; overflow-y:auto;"></div>
   </div>
 
   <div id="toast" class="toast"></div>
 </div>
 
-<script src="app.js?v=15"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>
