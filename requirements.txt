@@ -1,0 +1,5 @@
+aiogram
+aiohttp
+apscheduler
+pytz
+db-sqlite3
