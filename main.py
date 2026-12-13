@@ -26,7 +26,7 @@ def setup_database():
     conn = sqlite3.connect('/tmp/database.db')
     cur = conn.cursor()
     
-    # Создаем таблицу settings
+    # 1. Создаем таблицу settings
     cur.execute('''CREATE TABLE IF NOT EXISTS settings (
         fake INTEGER NOT NULL DEFAULT 0, 
         KEF1 FLOAT NOT NULL DEFAULT 1.7, KEF2 FLOAT NOT NULL DEFAULT 1.3, 
@@ -45,7 +45,7 @@ def setup_database():
         cur.execute('''INSERT INTO settings (fake, KEF1, KEF2, KEF3, KEF4, KEF5, KEF6, KEF7, KEF8, KEF9, KEF10, KEF11, KEF12, KEF13, KEF14, KEF15, KEF16, KEF17, KNB) 
                        VALUES (0, 1.7, 1.3, 1.7, 2.7, 1.7, 3, 5, 4, 7, 1.7, 1.2, 1.2, 1.7, 3, 2.5, 1.7, 5, 100)''')
 
-    # Создаем таблицу urls
+    # 2. Создаем таблицу urls
     cur.execute('''CREATE TABLE IF NOT EXISTS urls (
         channals TEXT, checks TEXT, rules TEXT, transfer TEXT, 
         command_game TEXT, info_stavka TEXT, news TEXT
@@ -56,7 +56,7 @@ def setup_database():
         cur.execute('''INSERT INTO urls (channals, checks, rules, transfer, command_game, info_stavka, news) 
                        VALUES ('https://t.me/your_channel', 'https://t.me/your_check', 'https://t.me/your_rules', 'https://t.me/your_transfer', 'https://t.me/your_commands', 'https://t.me/your_info', 'https://t.me/your_news')''')
     
-    # Создаем таблицу stats
+    # 3. Создаем таблицу stats
     cur.execute('''CREATE TABLE IF NOT EXISTS stats (
         count_play INTEGER NOT NULL DEFAULT 0, win INTEGER NOT NULL DEFAULT 0, 
         lose INTEGER NOT NULL DEFAULT 0, balance_win FLOAT NOT NULL DEFAULT 0, 
@@ -66,6 +66,19 @@ def setup_database():
     cur.execute("SELECT COUNT(*) FROM stats")
     if cur.fetchone()[0] == 0:
         cur.execute("INSERT INTO stats DEFAULT VALUES")
+
+    # 4. Создаем таблицу users (ИСПРАВЛЕНИЕ ОШИБКИ)
+    cur.execute('''CREATE TABLE IF NOT EXISTS users(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        count_play INTEGER NOT NULL DEFAULT 0,
+        win INTEGER NOT NULL DEFAULT 0,
+        lose INTEGER NOT NULL DEFAULT 0,
+        balance_win FLOAT NOT NULL DEFAULT 0,
+        balance_lose FLOAT NOT NULL DEFAULT 0,
+        refere_id INTEGER,
+        balance_ref INTEGER NOT NULL DEFAULT 0,
+        UNIQUE(user_id))''')
         
     conn.commit()
     conn.close()
@@ -784,7 +797,7 @@ async def start_game_post_func(message: Message):
                 await referal_send_money(user_id, amount)
 
         db.add_count_pay(user_id=user_id, text='lose', amount=round(float(amount), 2))
-        db.add_count_pay_stats_pay_day(text='lose', amount=round(float(amount), 2))
+        db.add_count_pay_stats_day(text='lose', amount=round(float(amount), 2))
         await send_message_lose_users(message_id=res.message_id)
         await asyncio.sleep(5)
 
