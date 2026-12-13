@@ -1,15 +1,15 @@
 const tg = window.Telegram.WebApp;
-tg.ready(); 
-tg.expand(); 
+tg.ready(); tg.expand(); 
 
 const API = location.origin + "/api";
 const DEFAULT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E";
 const GAMES_CATALOG = [
   { id: "slots", emoji: "🎰", name: "Слоты" },
   { id: "dice", emoji: "🎲", name: "Кубик" },
-  { id: "coin", emoji: "🪙", name: "Монетка" },
-  { id: "mines", emoji: "💣", name: "Мины" }
+  { id: "coin", emoji: "🪙", name: "Монетка" }
 ];
+
+let IS_ADMIN = false;
 
 async function api(path, body) {
   try {
@@ -29,29 +29,18 @@ function showToast(text) {
   window.__toastT = setTimeout(() => t.classList.remove("show"), 2500);
 }
 
-window.toggleDropdown = function() {
-  const d = document.getElementById("profile-dropdown");
-  d.classList.toggle("active");
-};
-document.addEventListener('click', function(event) {
-  const d = document.getElementById("profile-dropdown");
-  if (d && d.classList.contains("active") && !event.target.closest('.avatar-container')) {
-    d.classList.remove("active");
-  }
-});
+window.toggleDropdown = () => document.getElementById("profile-dropdown").classList.toggle("active");
 
 async function refreshBalance() {
   const res = await api("/balance", {});
   if (res.balance !== undefined) {
     document.getElementById("balance").textContent = res.balance;
-    document.getElementById("profile-balance").textContent = res.balance;
     document.getElementById("dropdown-balance").textContent = res.balance;
   }
 }
 
 function renderGames() {
   const grid = document.getElementById("games-grid");
-  if (!grid) return;
   grid.innerHTML = GAMES_CATALOG.map(g => `
     <div class="game-item" onclick="openGame('${g.id}', '${g.name}')">
       <div class="emoji">${g.emoji}</div>
@@ -60,298 +49,100 @@ function renderGames() {
   `).join('');
 }
 
+window.openAdmin = function() {
+  if (!IS_ADMIN) return;
+  document.getElementById("profile-dropdown").classList.remove("active");
+  document.getElementById("screen-admin").classList.add("active");
+};
+
+window.adminGive = async function() {
+  const id = document.getElementById("adm-target").value;
+  const amount = document.getElementById("adm-amount").value;
+  if (!id || !amount) return showToast("Заполните поля");
+  
+  const res = await api("/give", { target_id: parseInt(id), amount: parseInt(amount) });
+  if (res.ok) {
+    showToast(`✅ Выдано ${amount} ★ (ID: ${id})`);
+    document.getElementById("adm-target").value = "";
+    document.getElementById("adm-amount").value = "";
+  } else showToast("Ошибка доступа");
+};
+
+window.adminBan = async function(isBan) {
+  const id = document.getElementById("adm-ban-id").value;
+  if (!id) return showToast("Введите ID");
+  
+  const res = await api("/ban", { target_id: parseInt(id), ban: isBan });
+  if (res.ok) {
+    showToast(isBan ? `🚫 Игрок ${id} забанен` : `✅ Игрок ${id} разбанен`);
+    document.getElementById("adm-ban-id").value = "";
+  } else showToast("Ошибка доступа");
+};
+
 const Renderers = {
   slots: () => `
-    <div class="reels" id="reels">
-      <div class="reel" id="r0">🍒</div><div class="reel" id="r1">🍋</div><div class="reel" id="r2">🍇</div>
-    </div>
+    <div class="reels" id="reels"><div class="reel">🍒</div><div class="reel">🍋</div><div class="reel">🍇</div></div>
     <div class="bet-controls">
       <div class="bet-row"><button class="chip active" data-bet="50">50 ★</button><button class="chip" data-bet="100">100 ★</button></div>
-      <button class="play-btn" onclick="playGame('slots', document.querySelector('#game-body .chip.active').dataset.bet)">Играть</button>
+      <button class="play-btn" onclick="playGame('slots', document.querySelector('.chip.active').dataset.bet)">Играть</button>
     </div><div id="result"></div>`,
   dice: () => `
     <div style="font-size:96px; text-align:center; margin:40px 0;" id="dice">⚀</div>
     <div class="bet-controls">
       <div class="bet-row"><button class="chip active" data-bet="50">50 ★</button></div>
-      <button class="play-btn" onclick="playGame('dice', document.querySelector('#game-body .chip.active').dataset.bet)">Бросить</button>
+      <button class="play-btn" onclick="playGame('dice', document.querySelector('.chip.active').dataset.bet)">Бросить</button>
     </div><div id="result"></div>`,
   coin: () => `
     <div style="font-size:88px; text-align:center; margin:40px 0;" id="coin">🪙</div>
     <div class="bet-controls">
       <div class="bet-row"><button class="chip active" data-bet="50">50 ★</button></div>
-      <button class="play-btn" onclick="playGame('coin', document.querySelector('#game-body .chip.active').dataset.bet)">Крутить</button>
-    </div><div id="result"></div>`,
-  mines: () => `
-    <div class="mines-wrapper">
-      <div class="mines-sidebar">
-        <div class="mines-mode-switch">
-          <button class="active">Ручная</button>
-          <button>Авто</button>
-        </div>
-        <div>
-          <div class="mines-label">Сумма ставки</div>
-          <div class="mines-bet-box">
-            <span style="color:var(--gold); font-size:16px;">★</span>
-            <input type="number" id="m-bet" value="10" min="10">
-            <button class="bet-btn" onclick="document.getElementById('m-bet').value = Math.floor(document.getElementById('m-bet').value/2)">½</button>
-            <button class="bet-btn" onclick="document.getElementById('m-bet').value *= 2">2x</button>
-          </div>
-        </div>
-        <div class="mines-settings-row">
-          <div class="mines-setting">
-            <div class="mines-label">Мины</div>
-            <div class="mines-counter">
-              <button onclick="changeMines(-1)">-</button>
-              <span id="m-mines-val">3</span>
-              <button onclick="changeMines(1)">+</button>
-            </div>
-          </div>
-          <div class="mines-setting">
-            <div class="mines-label">Кристаллы</div>
-            <div class="mines-crystals-box">💎 <span id="m-crystals-val">22</span></div>
-          </div>
-        </div>
-        <div class="mines-quick-mines">
-          <button onclick="setMines(1)" id="qm-1">1</button>
-          <button onclick="setMines(3)" class="active" id="qm-3">3</button>
-          <button onclick="setMines(5)" id="qm-5">5</button>
-          <button onclick="setMines(10)" id="qm-10">10</button>
-          <button onclick="setMines(24)" id="qm-24">24</button>
-        </div>
-        <button class="mines-start-btn" id="m-action-btn" onclick="minesStart()">Начать игру</button>
-      </div>
-      <div class="mines-board" id="m-grid">
-        ${Array(25).fill(0).map((_, i) => `<div class="mine-cell" id="cell-${i}" onclick="minesOpen(${i})"></div>`).join('')}
-      </div>
-      <div class="mines-multipliers" id="m-multipliers"></div>
-    </div>
-    <div id="m-result" class="result-banner" style="display:none; max-width: 800px; margin: 20px auto 0;"></div>
-  `
+      <button class="play-btn" onclick="playGame('coin', document.querySelector('.chip.active').dataset.bet)">Крутить</button>
+    </div><div id="result"></div>`
 };
 
 window.openGame = function(id, title) {
   document.getElementById("game-title").textContent = title;
   const body = document.getElementById("game-body");
-  if (Renderers[id]) {
-    body.innerHTML = Renderers[id]();
-    if (id === 'slots' || id === 'dice' || id === 'coin') {
-      document.querySelectorAll('#game-body .chip').forEach(c => {
-        c.onclick = () => {
-          document.querySelectorAll('#game-body .chip').forEach(x => x.classList.remove('active'));
-          c.classList.add('active');
-        };
-      });
-    }
-    if (id === 'mines') {
-      setTimeout(updateMinesMultipliers, 50);
-    }
-  } else { body.innerHTML = "<div class='empty-state'>В разработке...</div>"; }
+  body.innerHTML = Renderers[id]();
+  document.querySelectorAll('#game-body .chip').forEach(c => {
+    c.onclick = () => { document.querySelectorAll('#game-body .chip').forEach(x => x.classList.remove('active')); c.classList.add('active'); };
+  });
   document.getElementById("screen-game").classList.add("active");
 };
 
 window.playGame = async function(game, bet) {
-  const res = await api("/play", { game, bet: parseInt(bet), params: {} });
-  if (res.error) return showToast(res.error);
+  const res = await api("/play", { game, bet: parseInt(bet) });
+  if (res.error === "no_funds") return showToast("Недостаточно звезд");
+  if (res.error === "banned") return showToast("Вы забанены");
+  
   document.getElementById("result").innerHTML = `<div class="result-banner ${res.win ? 'win' : 'lose'}">${res.win ? '+' + res.payout + ' ★' : 'Проигрыш'}</div>`;
-  if (res.gift) showToast(`🎁 Выпал НФТ: ${res.gift.name}!`);
-  
-  if (game === 'slots') {
-    const reels = [document.getElementById("r0"), document.getElementById("r1"), document.getElementById("r2")];
-    reels.forEach(r => r.textContent = "...");
-    setTimeout(() => { res.detail.reels.forEach((s, i) => reels[i].textContent = s); }, 500);
-  } else if (game === 'dice') {
-    const el = document.getElementById("dice"); el.textContent = "...";
-    setTimeout(() => el.textContent = ["⚀","⚁","⚂","⚃","⚄","⚅"][res.detail.roll - 1], 500);
-  } else if (game === 'coin') {
-    const el = document.getElementById("coin"); el.textContent = "...";
-    setTimeout(() => el.textContent = res.detail.side === "heads" ? "🦅" : "🌿", 500);
-  }
   refreshBalance();
-};
-
-// MINES LOGIC
-let minesState = { id: null, active: false, mines: 3, opened: [] };
-let currentMines = 3;
-
-window.changeMines = function(delta) {
-  let val = currentMines + delta;
-  if (val < 1) val = 1;
-  if (val > 24) val = 24;
-  setMines(val);
-};
-
-window.setMines = function(val) {
-  currentMines = val;
-  document.getElementById('m-mines-val').textContent = val;
-  document.getElementById('m-crystals-val').textContent = 25 - val;
-  document.querySelectorAll('.mines-quick-mines button').forEach(b => b.classList.remove('active'));
-  const btn = document.getElementById('qm-' + val);
-  if (btn) btn.classList.add('active');
-  updateMinesMultipliers();
-};
-
-function updateMinesMultipliers() {
-  const container = document.getElementById('m-multipliers');
-  if (!container) return;
-
-  const safe = 25 - currentMines;
-  let mults = [];
-  let current = 1.0;
-  
-  for(let i=1; i<=safe; i++) {
-    current *= (25 - (i-1)) / (safe - (i-1));
-    mults.push({ steps: i, mult: (current * 0.97).toFixed(2) });
-  }
-  
-  container.innerHTML = mults.reverse().map(m => `
-    <div class="mult-row ${m.steps === minesState.opened.length ? 'active' : ''}">
-      <span>${m.steps} шаг</span>
-      <span>x${m.mult}</span>
-    </div>
-  `).join('');
-}
-
-window.minesStart = async function() {
-  const bet = parseInt(document.getElementById('m-bet').value);
-  const mines = currentMines;
-  
-  const res = await api("/mines", { action: "start", bet, mines });
-  if (res.error) return showToast("Ошибка: " + res.error);
-  
-  minesState.id = res.id;
-  minesState.active = true;
-  minesState.mines = mines;
-  minesState.opened = [];
-  
-  document.querySelectorAll('.mine-cell').forEach(c => {
-    c.className = 'mine-cell';
-    c.textContent = '';
-  });
-  document.getElementById('m-result').style.display = 'none';
-  document.getElementById('m-action-btn').textContent = 'Забрать';
-  document.getElementById('m-action-btn').onclick = minesCashout;
-  document.getElementById('m-action-btn').style.background = '#22c55e';
-  
-  refreshBalance();
-  updateMinesMultipliers();
-};
-
-window.minesOpen = async function(cellIdx) {
-  if (!minesState.active || minesState.opened.includes(cellIdx)) return;
-  
-  const res = await api("/mines", { action: "open", id: minesState.id, cell: cellIdx });
-  
-  if (res.boom) {
-    document.getElementById('cell-' + cellIdx).classList.add('boom');
-    document.getElementById('cell-' + cellIdx).textContent = '💣';
-    minesState.active = false;
-    
-    res.field.forEach(m => {
-      const el = document.getElementById('cell-' + m);
-      el.classList.add('boom');
-      el.textContent = '💣';
-    });
-    
-    document.getElementById('m-result').style.display = 'block';
-    document.getElementById('m-result').className = 'result-banner lose';
-    document.getElementById('m-result').textContent = 'Вы взорвались!';
-    
-    document.getElementById('m-action-btn').textContent = 'Начать игру';
-    document.getElementById('m-action-btn').onclick = minesStart;
-    document.getElementById('m-action-btn').style.background = 'var(--primary)';
-    refreshBalance();
-    return;
-  }
-  
-  minesState.opened = res.opened;
-  document.getElementById('cell-' + cellIdx).classList.add('safe');
-  document.getElementById('cell-' + cellIdx).textContent = '💎';
-  updateMinesMultipliers();
-};
-
-window.minesCashout = async function() {
-  if (!minesState.active || minesState.opened.length === 0) return;
-  
-  const res = await api("/mines", { action: "cashout", id: minesState.id });
-  if (res.error) return showToast(res.error);
-  
-  minesState.active = false;
-  document.getElementById('m-result').style.display = 'block';
-  document.getElementById('m-result').className = 'result-banner win';
-  document.getElementById('m-result').textContent = `Выигрыш: +${res.payout} ★ (x${res.mult})`;
-  
-  document.getElementById('m-action-btn').textContent = 'Начать игру';
-  document.getElementById('m-action-btn').onclick = minesStart;
-  document.getElementById('m-action-btn').style.background = 'var(--primary)';
-  
-  refreshBalance();
-};
-
-// SCREENS
-window.openProfile = async function() { 
-  document.getElementById("profile-dropdown").classList.remove("active");
-  document.getElementById("screen-profile").classList.add("active"); 
-  const data = await api("/profile", {}); 
-  
-  document.getElementById("profile-name").textContent = data.name;
-  document.getElementById("profile-username").textContent = "ID: " + data.id;
-  document.getElementById("profile-avatar").src = data.photo || DEFAULT_AVATAR;
-  
-  document.getElementById("stat-turnover").textContent = data.stats.total_bet + " ★";
-  document.getElementById("stat-games").textContent = data.stats.games;
-  document.getElementById("stat-wins").textContent = data.stats.wins;
-  document.getElementById("stat-favorite").textContent = data.stats.favorite;
-  document.getElementById("profile-friends-count").textContent = data.friends_count;
-  
-  const invGrid = document.getElementById("inventory-grid");
-  invGrid.innerHTML = data.inventory.length ? data.inventory.map(i => `
-    <div class="inv-item">🎁<br><span style="font-size:10px; font-weight:800;">${i.price} ★</span></div>
-  `).join('') : '<div style="color:var(--text-muted); font-size:12px;">Пусто</div>';
-};
-
-window.goToTelegramProfile = function(username) {
-  if (!username) { showToast("У этого игрока нет @username"); return; }
-  tg.openTelegramLink(`https://t.me/${username}`);
-};
-
-window.openFriends = async function() { 
-  document.getElementById("profile-dropdown").classList.remove("active");
-  document.getElementById("screen-friends").classList.add("active"); 
-  const data = await api("/friends", {});
-  
-  document.getElementById("friends-list").innerHTML = data.friends.length ? data.friends.map(f => `
-    <div class="friend-item" style="cursor:pointer;" onclick="goToTelegramProfile('${f.username}')">
-      <img src="${f.photo || DEFAULT_AVATAR}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #2a2e45;">
-      <div>
-        <p style="font-weight:700;">${f.name}</p>
-        ${f.username ? `<p style="color:var(--text-muted); font-size:12px;">@${f.username}</p>` : ''}
-      </div>
-    </div>
-  `).join('') : '<div style="color:var(--text-muted); font-size:12px;">Нет друзей</div>';
 };
 
 window.openWallet = function() { 
   document.getElementById("profile-dropdown").classList.remove("active");
   document.getElementById("screen-wallet").classList.add("active"); 
 };
-window.closeScreen = function(id) { document.getElementById(id).classList.remove("active"); refreshBalance(); };
 
-window.copyRef = function() {
-  const link = document.getElementById("ref-link");
-  link.select(); document.execCommand("copy");
-  showToast("Ссылка скопирована!");
-};
+window.openProfile = () => { document.getElementById("profile-dropdown").classList.remove("active"); document.getElementById("screen-profile").classList.add("active"); };
+window.closeScreen = (id) => { document.getElementById(id).classList.remove("active"); refreshBalance(); };
 
 window.onload = async () => {
   renderGames();
   refreshBalance();
   
+  const me = await api("/me", {});
+  if (me.is_admin) {
+    IS_ADMIN = true;
+    document.getElementById("admin-tab").style.display = "block";
+  }
+  
   if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-    const u = tg.initDataUnsafe.user;
-    const photo = u.photo_url || DEFAULT_AVATAR;
+    const photo = tg.initDataUnsafe.user.photo_url || DEFAULT_AVATAR;
     document.getElementById("header-avatar").src = photo;
     document.getElementById("dropdown-avatar").src = photo;
-    document.getElementById("dropdown-name").textContent = u.first_name;
-    document.getElementById("ref-link").value = `https://t.me/NFTUPGame_bot?start=ref_${u.id}`;
+    document.getElementById("dropdown-name").textContent = tg.initDataUnsafe.user.first_name;
+    document.getElementById("profile-name").textContent = tg.initDataUnsafe.user.first_name;
+    document.getElementById("profile-avatar").src = photo;
   }
 };
