@@ -20,7 +20,8 @@ colorama.init()
 
 bot = Bot(token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher()
-db = DataBase(os.path.join(os.getenv('DATA_DIR', '/app/data'), 'database.db'))
+# Сохраняем в /tmp (локально для контейнера), так как /app/data вызывает ошибки ввода-вывода
+db = DataBase('/tmp/database.db')
 scheduler = AsyncIOScheduler()
 admin = Router()
 lock = asyncio.Lock()
