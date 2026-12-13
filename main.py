@@ -1,6 +1,7 @@
 import datetime
 import random
 import os
+import sqlite3
 from string import digits
 
 from aiogram.fsm.context import FSMContext
@@ -20,60 +21,79 @@ from middleware import *
 
 admin.message.filter(IsAdmin())
 
+# Функция принудительной инициализации БД
+def setup_database():
+    conn = sqlite3.connect('/tmp/database.db')
+    cur = conn.cursor()
+    
+    # Создаем таблицу settings
+    cur.execute('''CREATE TABLE IF NOT EXISTS settings (
+        fake INTEGER NOT NULL DEFAULT 0, 
+        KEF1 FLOAT NOT NULL DEFAULT 1.7, KEF2 FLOAT NOT NULL DEFAULT 1.3, 
+        KEF3 FLOAT NOT NULL DEFAULT 1.7, KEF4 FLOAT NOT NULL DEFAULT 2.7, 
+        KEF5 FLOAT NOT NULL DEFAULT 1.7, KEF6 FLOAT NOT NULL DEFAULT 3, 
+        KEF7 FLOAT NOT NULL DEFAULT 5, KEF8 FLOAT NOT NULL DEFAULT 4, 
+        KEF9 FLOAT NOT NULL DEFAULT 7, KEF10 FLOAT NOT NULL DEFAULT 1.7, 
+        KEF11 FLOAT NOT NULL DEFAULT 1.2, KEF12 FLOAT NOT NULL DEFAULT 1.2, 
+        KEF13 FLOAT NOT NULL DEFAULT 1.7, KEF14 FLOAT NOT NULL DEFAULT 3, 
+        KEF15 FLOAT NOT NULL DEFAULT 2.5, KEF16 FLOAT NOT NULL DEFAULT 1.7, 
+        KEF17 FLOAT NOT NULL DEFAULT 5, KNB INTEGER NOT NULL DEFAULT 100
+    )''')
+    
+    cur.execute("SELECT COUNT(*) FROM settings")
+    if cur.fetchone()[0] == 0:
+        cur.execute('''INSERT INTO settings (fake, KEF1, KEF2, KEF3, KEF4, KEF5, KEF6, KEF7, KEF8, KEF9, KEF10, KEF11, KEF12, KEF13, KEF14, KEF15, KEF16, KEF17, KNB) 
+                       VALUES (0, 1.7, 1.3, 1.7, 2.7, 1.7, 3, 5, 4, 7, 1.7, 1.2, 1.2, 1.7, 3, 2.5, 1.7, 5, 100)''')
+
+    # Создаем таблицу urls
+    cur.execute('''CREATE TABLE IF NOT EXISTS urls (
+        channals TEXT, checks TEXT, rules TEXT, transfer TEXT, 
+        command_game TEXT, info_stavka TEXT, news TEXT
+    )''')
+    
+    cur.execute("SELECT COUNT(*) FROM urls")
+    if cur.fetchone()[0] == 0:
+        cur.execute('''INSERT INTO urls (channals, checks, rules, transfer, command_game, info_stavka, news) 
+                       VALUES ('https://t.me/your_channel', 'https://t.me/your_check', 'https://t.me/your_rules', 'https://t.me/your_transfer', 'https://t.me/your_commands', 'https://t.me/your_info', 'https://t.me/your_news')''')
+    
+    # Создаем таблицу stats
+    cur.execute('''CREATE TABLE IF NOT EXISTS stats (
+        count_play INTEGER NOT NULL DEFAULT 0, win INTEGER NOT NULL DEFAULT 0, 
+        lose INTEGER NOT NULL DEFAULT 0, balance_win FLOAT NOT NULL DEFAULT 0, 
+        balance_lose FLOAT NOT NULL DEFAULT 0
+    )''')
+    
+    cur.execute("SELECT COUNT(*) FROM stats")
+    if cur.fetchone()[0] == 0:
+        cur.execute("INSERT INTO stats DEFAULT VALUES")
+        
+    conn.commit()
+    conn.close()
+
+
 @dp.message(CommandStart())
 async def cmd_start(message: Message, state: FSMContext):
-    word = random.choice(list(captcha_dict))
     if not db.user_exists(message.from_user.id):
         start_cmd = message.text
         referi_id = str(start_cmd[7:])
-        if str(referi_id) != '':
-            if str(referi_id) != str(message.from_user.id):
-                db.add_users(message.from_user.id, referi_id)
-                await message.answer(
-                    f'👋🏻 Привет {message.from_user.first_name}, чтобы убедиться что вы не робот 🤖 - пройдите капчу\n\n'
-                    f'Нажми на 👉 <b>{word}</b>', reply_markup=await captcha_keybord(word))
-                try:
-                    await bot.send_message(
-                        referi_id,
-                        f'<b>По вашей ссылке зарегистрировался новый пользователь с id '
-                        f'<code>{message.from_user.id}</code> @{message.from_user.username}</b>')
-                except:
-                    pass
-            else:
-                db.add_users(message.from_user.id)
-                await bot.send_message(message.from_user.id, "Нельзя регистрироваться по своей ссылке")
+        if str(referi_id) != '' and str(referi_id) != str(message.from_user.id):
+            db.add_users(message.from_user.id, referi_id)
+            try:
+                await bot.send_message(
+                    referi_id,
+                    f'<b>По вашей ссылке зарегистрировался новый пользователь с id '
+                    f'<code>{message.from_user.id}</code> @{message.from_user.username}</b>')
+            except:
+                pass
         else:
             db.add_users(message.from_user.id)
-            await message.answer(
-                f'👋🏻 Привет {message.from_user.first_name}, чтобы убедиться что вы не робот 🤖 - пройдите капчу\n\n'
-                f'Нажми на 👉 <b>{word}</b>', reply_markup=await captcha_keybord(word))
-        await state.set_state(Captcha_users.status)
-        return
 
-    await message.answer(
-        f'👋🏻 Привет {message.from_user.first_name}, чтобы убедиться что вы не робот 🤖 - пройдите капчу\n\n'
-        f'Нажми на 👉 <b>{word}</b>', reply_markup=await captcha_keybord(word))
-    await state.set_state(Captcha_users.status)
-
-
-@dp.callback_query(F.data.startswith('Captcha'), Captcha_users.status)
-async def chek_captcha(callback: CallbackQuery, state: FSMContext):
-    keys = callback.data.split('|')[1]
-    word = callback.data.split('|')[2]
-    users_link = hlink(callback.from_user.full_name, callback.from_user.url)
+    users_link = hlink(message.from_user.full_name, message.from_user.url)
     game_link = hlink(NAME_CASINO, db.get_URL().get('channals'))
-    word_new = random.choice(list(captcha_dict))
-    if keys == word:
-        await callback.message.delete()
-        await callback.message.answer(
-            f'<b>👋 Добро пожаловать {users_link} в {game_link} 🎲</b>',
-            reply_markup=kb_menu(callback.from_user.id), disable_web_page_preview=True)
-        await state.clear()
-    else:
-        await callback.answer('⚠️ Вы не прошли проверку!', show_alert=True)
-        await callback.message.edit_text(
-            text=f'👋🏻 Привет {callback.from_user.first_name}, чтобы убедиться что вы не робот 🤖 - пройдите капчу\n\n'
-                 f'Нажми на 👉 <b>{word_new}</b>', reply_markup=await captcha_keybord(word_new))
+    
+    await message.answer(
+        f'<b>👋 Добро пожаловать {users_link} в {game_link} 🎲</b>',
+        reply_markup=kb_menu(message.from_user.id), disable_web_page_preview=True)
 
 
 @dp.message(F.text == '📎 Реферальная программа')
@@ -764,18 +784,15 @@ async def start_game_post_func(message: Message):
                 await referal_send_money(user_id, amount)
 
         db.add_count_pay(user_id=user_id, text='lose', amount=round(float(amount), 2))
-        db.add_count_pay_stats_day(text='lose', amount=round(float(amount), 2))
+        db.add_count_pay_stats_pay_day(text='lose', amount=round(float(amount), 2))
         await send_message_lose_users(message_id=res.message_id)
         await asyncio.sleep(5)
 
 
 async def main():
-    # Создаем заново
-    db.db_start()
-    db.db_settings()
-    db.db_stats()
-    db.db_urls()
-
+    # Вызываем принудительную настройку БД
+    setup_database()
+    
     await bot.delete_webhook(drop_pending_updates=True)
     await set_default_commands()
     dp.update.outer_middleware(LoggingUsers())
