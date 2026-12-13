@@ -1,5 +1,7 @@
 import datetime
 import random
+import os
+import sqlite3
 from string import digits
 
 from aiogram.fsm.context import FSMContext
@@ -8,17 +10,49 @@ from aiogram import F
 from aiogram.filters import CommandStart
 from aiogram.utils.markdown import hlink
 
-from loader import dp, db, bot, admin, lock, crypto
+from loader import dp, db, bot, admin, lock, crypto, scheduler
 import asyncio
 from keybords import *
 from func import *
 from config import *
 from States import *
 import pytz
-import datetime as dt
 from middleware import *
 
 admin.message.filter(IsAdmin())
+
+# --- Инициализация БД до запуска бота ---
+def init_db():
+    db_path = os.path.join(os.getenv('DATA_DIR', '/app/data'), 'database.db')
+    
+    # Проверяем, существует ли файл и есть ли в нем таблица settings
+    is_ok = False
+    if os.path.exists(db_path):
+        try:
+            conn = sqlite3.connect(db_path)
+            cur = conn.cursor()
+            cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='settings'")
+            if cur.fetchone():
+                is_ok = True
+            conn.close()
+        except Exception:
+            pass
+
+    # Если файла нет или он битый (нет таблиц) — пересоздаем
+    if not is_ok:
+        if os.path.exists(db_path):
+            try:
+                os.remove(db_path)
+            except Exception:
+                pass
+        db.db_start()
+        db.db_settings()
+        db.db_stats()
+        db.db_urls()
+        print("База данных успешно инициализирована!")
+
+# Вызываем функцию инициализации при импорте модуля
+init_db()
 
 
 @dp.message(CommandStart())
@@ -771,7 +805,15 @@ async def start_game_post_func(message: Message):
 
 
 async def main():
-    # Инициализация БД при каждом старте контейнера
+    # Удаляем старую пустую БД, если она есть, чтобы создать заново
+    db_path = os.path.join(os.getenv('DATA_DIR', '/app/data'), 'database.db')
+    if os.path.exists(db_path):
+        try:
+            os.remove(db_path)
+        except Exception:
+            pass
+
+    # Создаем заново
     db.db_start()
     db.db_settings()
     db.db_stats()
@@ -781,6 +823,7 @@ async def main():
     await set_default_commands()
     dp.update.outer_middleware(LoggingUsers())
     dp.include_router(admin)
+    
     await scheduler_jobs()
     scheduler.start()
     await dp.start_polling(bot)
