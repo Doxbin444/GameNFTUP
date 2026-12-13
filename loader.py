@@ -1,4 +1,5 @@
 import asyncio
+import os
 import logging
 from aiogram import Bot, Dispatcher
 from aiogram.enums import ParseMode
@@ -22,6 +23,10 @@ async def start_web_app():
     
     runner = web.AppRunner(app)
     await runner.setup()
-    site = web.TCPSite(runner, "0.0.0.0", int(os.getenv("PORT", 8080)))
+    
+    # ИСПРАВЛЕНИЕ: Берем порт из переменных Bothost (по умолчанию 3000)
+    port = int(os.getenv("PORT", 3000))
+    
+    site = web.TCPSite(runner, "0.0.0.0", port)
     await site.start()
-    print("WebApp API started")
+    print(f"WebApp API started on port {port}")
