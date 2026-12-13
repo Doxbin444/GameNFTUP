@@ -2,6 +2,5 @@ aiogram
 aiohttp
 apscheduler
 pytz
-db-sqlite3
 loguru
 colorama
