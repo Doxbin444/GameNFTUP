@@ -1,4 +1,3 @@
-# func.py
 import datetime
 import random
 
@@ -11,7 +10,6 @@ from string import digits
 
 import asyncio
 import pytz
-from aiocryptopay.exceptions import CodeErrorFactory
 from aiogram import types
 from config import *
 from keybords import *
