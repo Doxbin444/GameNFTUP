@@ -98,7 +98,13 @@ async def start_web():
     app.router.add_post("/api/give", api_give)
     app.router.add_post("/api/balance", api_balance)
     app.router.add_post("/api/play", api_play)
-    app.router.add_static('/', 'webapp', show_index=True)
+    
+    # Принудительная отдача index.html при заходе на главную
+    async def index_handler(request):
+        return web.FileResponse('webapp/index.html')
+    
+    app.router.add_get('/', index_handler)
+    app.router.add_static('/', 'webapp')
     
     runner = web.AppRunner(app)
     await runner.setup()
