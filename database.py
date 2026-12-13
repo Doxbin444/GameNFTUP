@@ -2,7 +2,9 @@ import sqlite3 as sq
 
 class DataBase:
     def __init__(self, db_file):
-        self.connection = sq.connect(db_file)
+        self.connection = sq.connect(db_file, timeout=20)
+        self.connection.execute('PRAGMA journal_mode=WAL;')
+        self.connection.execute('PRAGMA synchronous=NORMAL;')
         self.cur = self.connection.cursor()
 
     def db_start(self):
