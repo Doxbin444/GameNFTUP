@@ -1,16 +1,14 @@
 # ============================================================
-# run.py — бот + API + игровая логика + админка
+# run.py — бот + API + игры + админка
 # ============================================================
-import subprocess
-import sys
-
+import subprocess, sys
 try:
     import greenlet
 except ImportError:
     subprocess.check_call([sys.executable, "-m", "pip", "install", "greenlet", "SQLAlchemy[asyncio]"])
 
 import asyncio, logging, os, random, json
-from datetime import datetime, timedelta
+from datetime import datetime
 from aiohttp import web
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
@@ -23,13 +21,13 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, Asyn
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy import BigInteger, Integer, String, DateTime, select, func
 
-# ==================== CONFIG ====================
+# ==================== НАСТРОЙКИ ====================
 BOT_TOKEN = "9146579038:AAGRsevbyzecTUqNO6Isgyw0M4NRNi1kkw8"
-WEBAPP_URL = os.getenv("WEBAPP_URL", "https://CHANGE-ME.trycloudflare.com")
+WEBAPP_URL = os.getenv("WEBAPP_URL", "https://bot-1797114699-7133-nftup.bothost.tech")
 START_BALANCE = 1000
-ADMIN_IDS = {216926690}
+ADMIN_IDS = {216926690} # <-- ВАШ ID
 
-# ==================== DB ====================
+# ==================== БАЗА ДАННЫХ ====================
 class Base(DeclarativeBase): pass
 
 class User(Base):
@@ -38,8 +36,6 @@ class User(Base):
     username: Mapped[str | None] = mapped_column(String(64), nullable=True)
     photo_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
     balance: Mapped[int] = mapped_column(Integer, default=1000)
-    last_bonus: Mapped[object] = mapped_column(DateTime, nullable=True)
-    
     referrer_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     total_bet: Mapped[int] = mapped_column(Integer, default=0)
     total_win_sum: Mapped[int] = mapped_column(Integer, default=0)
@@ -55,23 +51,12 @@ class Bet(Base):
     amount: Mapped[int] = mapped_column(Integer)
     payout: Mapped[int] = mapped_column(Integer, default=0)
     win: Mapped[int] = mapped_column(Integer, default=0)
-    created_at: Mapped[object] = mapped_column(DateTime, server_default=func.now())
-
-class Inventory(Base):
-    __tablename__ = "inventory"
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = mapped_column(BigInteger, index=True)
-    item_name: Mapped[str] = mapped_column(String(64))
-    item_price: Mapped[int] = mapped_column(Integer)
-    created_at: Mapped[object] = mapped_column(DateTime, server_default=func.now())
 
 class GameState(Base):
     __tablename__ = "game_states"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(BigInteger, index=True)
-    game: Mapped[str] = mapped_column(String(32))
     payload: Mapped[str] = mapped_column(String(2048))
-    created_at: Mapped[object] = mapped_column(DateTime, server_default=func.now())
 
 engine = create_async_engine("sqlite+aiosqlite:///casino.db")
 Session = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
@@ -90,38 +75,9 @@ async def get_user(s: AsyncSession, uid: int, uname: str | None = None, photo: s
         await s.commit()
     return u
 
-def is_admin(uid: int) -> bool:
-    return uid in ADMIN_IDS
-
-# ==================== GAME LOGIC ====================
-SLOT_SYMS = ["🍒","🍋","🍊","🍇","⭐","💎","7️⃣"]
-def game_slots(bet):
-    r = [random.choice(SLOT_SYMS) for _ in range(3)]
-    if r[0]==r[1]==r[2]:
-        mult = 20 if r[0]=="7️⃣" else (10 if r[0]=="💎" else 5)
-        return True, bet*mult, {"reels": r, "mult": mult}
-    if r[0]==r[1] or r[1]==r[2] or r[0]==r[2]:
-        return True, bet*2, {"reels": r, "mult": 2}
-    return False, 0, {"reels": r, "mult": 0}
-
-def game_dice(bet, target=3):
-    roll = random.randint(1,6)
-    win = roll > target
-    return win, int(bet*round(6/(6-target), 2)) if win else 0, {"roll": roll}
-
-def game_coin(bet, choice):
-    side = random.choice(["heads","tails"])
-    return side == choice, bet*2 if side == choice else 0, {"side": side}
-
-# ==================== BOT ====================
+# ==================== БОТ ====================
 bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher()
-
-def main_menu():
-    kb = InlineKeyboardBuilder()
-    kb.button(text="🎮 Открыть казино", web_app=WebAppInfo(url=WEBAPP_URL))
-    kb.adjust(1)
-    return kb.as_markup()
 
 @dp.message(CommandStart())
 async def cmd_start(m: Message):
@@ -136,52 +92,74 @@ async def cmd_start(m: Message):
             u.referrer_id = ref_id
             await s.commit()
             
-    await m.answer(f"<b>Добро пожаловать!</b>\n💰 Баланс: <b>{u.balance}</b>", reply_markup=main_menu())
+    kb = InlineKeyboardBuilder()
+    kb.button(text="🎮 Открыть казино", web_app=WebAppInfo(url=WEBAPP_URL))
+    
+    # Если админ, добавляем кнопку
+    if m.from_user.id in ADMIN_IDS:
+        kb.button(text="⚙️ Админ-панель", callback_data="admin_panel")
+        
+    kb.adjust(1)
+    await m.answer(f"Добро пожаловать!\n💰 Ваш баланс: <b>{u.balance}</b>", reply_markup=kb.as_markup())
 
 # ==================== WEB API ====================
 async def get_uid(request: web.Request):
     try:
         data = safe_parse_webapp_init_data(BOT_TOKEN, request.headers.get("X-Telegram-Init-Data", ""))
-        return data.user.id
+        return data.user.id, data.user.first_name, data.user.username, data.user.photo_url
     except Exception:
-        return None
+        return None, None, None, None
 
 async def api_me(request):
-    uid = await get_uid(request)
+    uid, _, _, photo = await get_uid(request)
     if not uid: return web.json_response({"error":"auth"}, status=401)
-    return web.json_response({"id": uid, "is_admin": is_admin(uid)})
+    async with Session() as s:
+        u = await get_user(s, uid, photo=photo)
+        return web.json_response({"id": uid, "balance": u.balance, "is_admin": uid in ADMIN_IDS})
+
+async def api_give(request):
+    uid, _, _, _ = await get_uid(request)
+    if uid not in ADMIN_IDS: return web.json_response({"error":"forbidden"}, status=403)
+    
+    body = await request.json()
+    target = int(body.get("target_id"))
+    amount = int(body.get("amount"))
+    
+    async with Session() as s:
+        u = await get_user(s, target)
+        u.balance += amount
+        await s.commit()
+        return web.json_response({"ok": True, "new_balance": u.balance})
 
 async def api_profile(request):
-    uid = await get_uid(request)
+    uid, _, _, _ = await get_uid(request)
     body = await request.json()
     target_id = int(body.get("target_id", uid))
     
     async with Session() as s:
         u = await get_user(s, target_id)
-        inv = (await s.execute(select(Inventory).where(Inventory.user_id == target_id))).scalars().all()
         friends_cnt = (await s.execute(select(func.count()).select_from(User).where(User.referrer_id == target_id))).scalar()
         
         return web.json_response({
             "id": u.id, "name": u.username or f"Игрок {u.id}", "photo": u.photo_url, "balance": u.balance,
             "stats": {"total_bet": u.total_bet, "games": u.games_played, "wins": u.wins_count, "favorite": u.favorite_game or "Нет"},
-            "friends_count": friends_cnt,
-            "inventory": [{"name": i.item_name, "price": i.item_price} for i in inv]
+            "friends_count": friends_cnt
         })
 
 async def api_friends(request):
-    uid = await get_uid(request)
+    uid, _, _, _ = await get_uid(request)
     async with Session() as s:
         friends = (await s.execute(select(User).where(User.referrer_id == uid))).scalars().all()
         return web.json_response({"friends": [{"id": f.id, "name": f.username or f"Игрок {f.id}", "photo": f.photo_url, "username": f.username} for f in friends]})
 
 async def api_balance(request):
-    uid = await get_uid(request)
+    uid, _, _, _ = await get_uid(request)
     async with Session() as s:
         u = await get_user(s, uid)
         return web.json_response({"balance": u.balance})
 
 async def api_play(request):
-    uid = await get_uid(request)
+    uid, _, _, _ = await get_uid(request)
     body = await request.json()
     game, bet = body.get("game"), int(body.get("bet", 0))
     
@@ -189,91 +167,74 @@ async def api_play(request):
         u = await get_user(s, uid)
         if u.balance < bet: return web.json_response({"error":"no_funds"}, status=400)
             
-        if game == "slots": win, payout, detail = game_slots(bet)
-        elif game == "dice": win, payout, detail = game_dice(bet)
-        else: win, payout, detail = game_coin(bet, "heads")
-        
+        win, payout, detail = False, 0, {}
+        if game == "slots":
+            r = [random.choice(["🍒","🍋","🍊","🍇","⭐","💎","7️⃣"]) for _ in range(3)]
+            if r[0]==r[1]==r[2]: win, payout = True, bet*5
+            elif r[0]==r[1] or r[1]==r[2] or r[0]==r[2]: win, payout = True, bet*2
+            detail = {"reels": r}
+        elif game == "dice":
+            roll = random.randint(1,6); win = roll > 3; payout = bet*2 if win else 0
+            detail = {"roll": roll}
+        elif game == "coin":
+            side = random.choice(["heads","tails"]); win = side == "heads"; payout = bet*2 if win else 0
+            detail = {"side": side}
+
         u.balance = max(0, u.balance - bet + payout)
-        u.total_bet += bet
-        u.games_played += 1
-        if payout > bet:
-            u.total_win_sum += (payout - bet)
-            u.wins_count += 1
+        u.total_bet += bet; u.games_played += 1
+        if payout > bet: u.total_win_sum += (payout - bet); u.wins_count += 1
         u.favorite_game = game
 
-        gift = None
-        if win and payout >= 500 and random.random() < 0.1:
-            gifts = [("Плюшевый мишка", 100), ("Синяя звезда", 250), ("Красная роза", 50), ("Бриллиант", 500)]
-            g_name, g_price = random.choice(gifts)
-            s.add(Inventory(user_id=uid, item_name=g_name, item_price=g_price))
-            gift = {"name": g_name, "price": g_price}
-
         await s.commit()
-        return web.json_response({"win": win, "payout": payout, "detail": detail, "balance": u.balance, "gift": gift})
+        return web.json_response({"win": win, "payout": payout, "detail": detail, "balance": u.balance})
 
 async def api_mines(request):
-    uid = await get_uid(request)
+    uid, _, _, _ = await get_uid(request)
     body = await request.json()
     action = body.get("action")
     
     async with Session() as s:
         u = await get_user(s, uid)
-        
         if action == "start":
             bet, mines = int(body["bet"]), int(body["mines"])
             if u.balance < bet: return web.json_response({"error":"no_funds"}, status=400)
+            u.balance -= bet; await s.commit()
             
-            u.balance -= bet
-            await s.commit()
-            
-            cells = list(range(25))
-            random.shuffle(cells)
+            cells = list(range(25)); random.shuffle(cells)
             mine_positions = sorted(cells[:mines])
-            
-            st = GameState(user_id=uid, game="mines", payload=json.dumps({"bet":bet, "mines":mines, "field":mine_positions, "opened":[]}))
-            s.add(st)
-            await s.commit()
+            st = GameState(user_id=uid, payload=json.dumps({"bet":bet, "mines":mines, "field":mine_positions, "opened":[]}))
+            s.add(st); await s.commit()
             return web.json_response({"id": st.id, "balance": u.balance})
 
         elif action == "open":
             game_id, cell = int(body["id"]), int(body["cell"])
             st = await s.get(GameState, game_id)
-            if not st: return web.json_response({"error":"game_not_found"}, status=404)
-            
             p = json.loads(st.payload)
             if cell in p["field"]:
-                await s.delete(st)
-                await s.commit()
-                return web.json_response({"boom": True, "field": p["field"], "balance": u.balance})
-            
+                await s.delete(st); await s.commit()
+                return web.json_response({"boom": True, "field": p["field"]})
             if cell not in p["opened"]: p["opened"].append(cell)
-            st.payload = json.dumps(p)
-            await s.commit()
-            return web.json_response({"opened": p["opened"], "mines": p["mines"]})
+            st.payload = json.dumps(p); await s.commit()
+            return web.json_response({"opened": p["opened"]})
 
         elif action == "cashout":
             game_id = int(body["id"])
             st = await s.get(GameState, game_id)
             p = json.loads(st.payload)
-            
             opened, mines, bet = len(p["opened"]), p["mines"], p["bet"]
             if opened == 0: return web.json_response({"error":"no_opened"}, status=400)
             
-            safe = 25 - mines
-            mult = 1.0
+            safe = 25 - mines; mult = 1.0
             for i in range(opened): mult *= (25 - i) / (safe - i)
-            mult = round(mult * 0.97, 2)
-            payout = int(bet * mult)
+            mult = round(mult * 0.97, 2); payout = int(bet * mult)
             
-            u.balance += payout
-            s.add(Bet(user_id=uid, game="mines", amount=bet, payout=payout, win=1))
-            await s.delete(st)
-            await s.commit()
+            u.balance += payout; await s.delete(st); await s.commit()
             return web.json_response({"win": True, "payout": payout, "mult": mult, "balance": u.balance})
 
 async def start_api():
     app = web.Application()
     app.router.add_post("/api/me", api_me)
+    app.router.add_post("/api/give", api_give)
     app.router.add_post("/api/profile", api_profile)
     app.router.add_post("/api/friends", api_friends)
     app.router.add_post("/api/balance", api_balance)
